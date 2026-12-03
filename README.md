@@ -83,7 +83,7 @@ The project covers the full stack:
 | Item | Detail |
 |---|---|
 | Body | 600 × 400 × 300 mm, 4 corner casters, storage container on the top deck |
-| Drive | 2 × ZLTECH ZLLG50ASM200 V2.0 hub motors (131 mm wheels, 265 mm apart) |
+| Drive | 2 × ZLTECH ZLLG65ASM250 V1.0 hub motors (131 mm wheels, 265 mm apart) |
 | Motor driver | ZLAC8015D, RS-485 via a USB adapter at 115200 baud |
 | LiDAR | RPLidar A1M8, mounted on top at the front, full 360° scan |
 | Camera | Forward RGB camera: the robot laptop's webcam (`camera:=laptop`) or a Raspberry Pi camera module (`camera:=picam`) |
