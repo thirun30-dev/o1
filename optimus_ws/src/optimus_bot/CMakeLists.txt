@@ -101,6 +101,8 @@ install(
     scripts/camera_stream_node.py
     scripts/joystick_gate_node.py
     scripts/sensor_hub_node.py
+    scripts/umbmark_node.py
+    scripts/umbmark_analysis.py
   DESTINATION
     lib/${PROJECT_NAME}
 )
@@ -121,6 +123,7 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_camera_obstacle test/test_camera_obstacle.py)
   ament_add_pytest_test(test_camera_stream test/test_camera_stream.py)
   ament_add_pytest_test(test_sensor_hub test/test_sensor_hub.py)
+  ament_add_pytest_test(test_umbmark test/test_umbmark.py)
 
 endif()
 
