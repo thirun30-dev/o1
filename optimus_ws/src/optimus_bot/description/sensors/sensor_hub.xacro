@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!--
+    Sensor hub frames (Arduino Nano: 4 x VL53L0X ToF + MPU9250 IMU).
+    Topics: /tof/<dir> (frame tof_<dir>_link), /imu/data_raw + /imu/mag
+    (frame imu_link). See docs/hardware/SENSOR_HUB.md.
+
+    base_link is at hub-motor axle height (wheel radius 0.0655 m above the
+    floor), centred between the motors. Each ToF frame's +X is the beam axis.
+
+    CALIBRATION_REQUIRED: every value below is a placeholder. Measure the
+    real mounting and update these properties:
+      tof_*_x / tof_*_y  position on the body edge (body is 0.60 x 0.40 m)
+      tof_z              beam height above base_link. Mount the sensors
+                         horizontal and high enough that the 25 deg cone
+                         does not hit the floor within tof_max_range (1.2 m):
+                         floor clearance >= 1.2 * tan(12.5 deg) = 0.27 m
+                         above the floor, or tilt them up slightly.
+      imu_*              IMU board position; imu_yaw if its X arrow does
+                         not point to the robot front.
+  -->
+
+  <xacro:property name="tof_z" value="0.21"/>
+  <xacro:property name="tof_front_x" value="0.30"/>
+  <xacro:property name="tof_rear_x" value="-0.30"/>
+  <xacro:property name="tof_side_x" value="0.0"/>
+  <xacro:property name="tof_side_y" value="0.20"/>
+
+  <xacro:property name="imu_x" value="0.0"/>
+  <xacro:property name="imu_y" value="0.0"/>
+  <xacro:property name="imu_z" value="0.05"/>
+  <xacro:property name="imu_roll" value="0.0"/>
+  <xacro:property name="imu_pitch" value="0.0"/>
+  <xacro:property name="imu_yaw" value="0.0"/>
+
+  <xacro:macro name="tof_sensor" params="name x y yaw">
+    <joint name="tof_${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="tof_${name}_link"/>
+      <origin xyz="${x} ${y} ${tof_z}" rpy="0 0 ${yaw}"/>
+    </joint>
+    <link name="tof_${name}_link">
+      <visual>
+        <geometry>
+          <box size="0.008 0.025 0.013"/>
+        </geometry>
+        <material name="black"/>
+      </visual>
+    </link>
+  </xacro:macro>
+
+  <xacro:tof_sensor name="front" x="${tof_front_x}" y="0.0" yaw="0.0"/>
+  <xacro:tof_sensor name="rear" x="${tof_rear_x}" y="0.0" yaw="${pi}"/>
+  <xacro:tof_sensor name="left" x="${tof_side_x}" y="${tof_side_y}" yaw="${pi / 2}"/>
+  <xacro:tof_sensor name="right" x="${tof_side_x}" y="${-tof_side_y}" yaw="${-pi / 2}"/>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_x} ${imu_y} ${imu_z}" rpy="${imu_roll} ${imu_pitch} ${imu_yaw}"/>
+  </joint>
+  <link name="imu_link">
+    <visual>
+      <geometry>
+        <box size="0.025 0.016 0.003"/>
+      </geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+
+</robot>

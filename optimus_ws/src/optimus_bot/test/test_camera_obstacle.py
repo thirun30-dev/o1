@@ -93,5 +93,6 @@ def test_camera_profiles_complete():
 def test_nav2_uses_camera_scan():
     text = (ROOT / 'config' / 'nav2.yaml').read_text()
     assert text.count('topic: /camera/scan') == 2
-    assert text.count('"obstacle_layer", "camera_layer", "depth_layer", "inflation_layer"') == 2
+    assert text.count(
+        '"obstacle_layer", "camera_layer", "depth_layer", "tof_layer", "inflation_layer"') == 2
     assert text.count('topic: /depth_camera/obstacles') == 2

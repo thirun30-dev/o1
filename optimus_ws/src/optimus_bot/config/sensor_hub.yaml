@@ -1,0 +1,37 @@
+# Optimus sensor hub (Arduino Nano: 4 x VL53L0X, MPU9250, E-stop sense,
+# battery divider). Firmware: optimus_ws/firmware/optimus_sensor_hub.
+# Wiring and calibration: optimus_ws/docs/hardware/SENSOR_HUB.md
+optimus_sensor_hub:
+  ros__parameters:
+    # CH340 Nano clones enumerate as "USB2.0-Serial"; the ZLAC RS485 adapter
+    # is "USB_Single_Serial_<serial>", so the two by-id links never collide.
+    # Check yours with: ls -l /dev/serial/by-id/
+    port: /dev/serial/by-id/usb-1a86_USB2.0-Serial-if00-port0
+    baud: 115200
+
+    imu_frame: imu_link
+    tof_frame_format: tof_{}_link
+
+    # VL53L0X in default mode is reliable to about 1.2 m indoors.
+    # A reading beyond this (or no target) is published as max_range, which
+    # Nav2's RangeSensorLayer treats as "cone is clear".
+    tof_min_range: 0.03
+    tof_max_range: 1.2
+    tof_field_of_view: 0.44          # 25 deg
+    tof_require_valid_status: true   # drop readings the sensor flags invalid
+
+    # Gyro bias is averaged over the first samples after the hub connects.
+    # Keep the robot still for ~2 s at startup.
+    gyro_bias_samples: 100
+    gyro_bias_max_rate: 0.2          # rad/s; above this the robot is moving
+    gyro_variance: 0.0004            # (rad/s)^2
+    accel_variance: 0.0025           # (m/s^2)^2
+
+    # Battery: 270k / 10k divider -> ratio (270 + 10) / 10 = 28.
+    # CALIBRATION_REQUIRED: compare the dashboard voltage with a multimeter
+    # and set battery_voltage_scale = multimeter / dashboard (the Nano's
+    # 1.1 V internal reference is only +-10% accurate).
+    battery_divider_ratio: 28.0
+    battery_voltage_scale: 1.0
+    battery_cells: 8                 # 25.6 V nominal LiFePO4
+    battery_present_min_v: 10.0      # below this: divider not connected

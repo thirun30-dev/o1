@@ -42,7 +42,7 @@ from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.time import Time
 from sensor_msgs.msg import BatteryState, JointState, LaserScan, PointCloud2
 from slam_toolbox.srv import DeserializePoseGraph, SerializePoseGraph
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
 import tf2_ros
 
@@ -424,6 +424,12 @@ class AMRSystemManager(Node):
         self.auto_nav_pending = False
         self.battery_pct = 95.0
         self.battery_voltage = 25.4
+        # Arduino Nano sensor hub (sensor_hub_node.py). Never seen = not fitted.
+        self.hub_status = None
+        self.last_hub_status_time = 0.0
+        self.hub_battery = None
+        self.last_hub_battery_time = 0.0
+        self.estop_button_pressed = None
 
         # Subscriptions
         self.sub_scan = self.create_subscription(
@@ -440,6 +446,14 @@ class AMRSystemManager(Node):
         self.sub_amcl = self.create_subscription(
             PoseWithCovarianceStamped, '/amcl_pose', self._amcl_cb, 10)
         self.cmd_sub = self.create_subscription(String, '/amr/command', self._command_callback, 10)
+        latched = QoSProfile(depth=1)
+        latched.durability = DurabilityPolicy.TRANSIENT_LOCAL
+        self.sub_hub_status = self.create_subscription(
+            String, '/amr/sensor_hub/status', self._hub_status_cb, latched)
+        self.sub_hub_battery = self.create_subscription(
+            BatteryState, '/amr/sensor_hub/battery', self._hub_battery_cb, 10)
+        self.sub_estop_button = self.create_subscription(
+            Bool, '/amr/estop_button', self._estop_button_cb, latched)
 
         # Publishers
         self.cmd_vel_pub = self.create_publisher(Twist, '/cmd_vel', 10)
@@ -512,6 +526,29 @@ class AMRSystemManager(Node):
 
     def _joint_cb(self, msg: JointState):
         self.last_joint_states_time = time.time()
+
+    def _hub_status_cb(self, msg: String):
+        try:
+            self.hub_status = json.loads(msg.data)
+            self.last_hub_status_time = time.time()
+        except ValueError:
+            pass
+
+    def _hub_battery_cb(self, msg: BatteryState):
+        self.hub_battery = msg
+        self.last_hub_battery_time = time.time()
+
+    def _estop_button_cb(self, msg: Bool):
+        pressed = bool(msg.data)
+        was = self.estop_button_pressed
+        self.estop_button_pressed = pressed
+        # The button already cuts motor power. Mirror it in software so the
+        # robot does not resume a goal on its own when power returns; the
+        # operator clears the E-STOP from the dashboard as usual.
+        if pressed and not was and \
+                self.state_machine.current_state != AMRState.EMERGENCY_STOP:
+            self.get_logger().warn('Hardware E-stop button pressed: entering EMERGENCY_STOP')
+            self._switch_mode('EMERGENCY_STOP')
 
     def _map_cb(self, msg: OccupancyGrid):
         self.last_map_time = time.time()
@@ -758,6 +795,59 @@ class AMRSystemManager(Node):
                     'last_seen_sec': round(dt, 2)
                 }
 
+        # Sensor hub (Arduino Nano): optional, like the cameras.
+        hub_dt = age(self.last_hub_status_time)
+        hub = self.hub_status if hub_dt < 3.0 else None
+        if self.last_hub_status_time == 0:
+            for key in ('sensor_hub', 'imu', 'tof', 'estop_button'):
+                components[key] = {'status': ok, 'running': False,
+                                   'message': 'Not enabled', 'last_seen_sec': -1}
+        elif hub is None or not hub.get('connected'):
+            reason = (hub or {}).get('error') or f'No status ({hub_dt:.1f}s ago)'
+            components['sensor_hub'] = {'status': warn, 'running': False,
+                                        'message': f'Disconnected: {reason}'[:120],
+                                        'last_seen_sec': round(hub_dt, 2)}
+            for key in ('imu', 'tof', 'estop_button'):
+                components[key] = {'status': warn, 'running': False,
+                                   'message': 'Sensor hub disconnected'}
+        else:
+            # A few corrupted lines (e.g. at connect) are normal; >2 % is not.
+            bad_ratio = hub.get('rx_errors', 0) / max(1, hub.get('rx_lines', 0))
+            components['sensor_hub'] = {
+                'status': ok if bad_ratio < 0.02 else warn,
+                'running': True,
+                'message': (f"Nano fw {hub.get('firmware')} • {hub.get('loop_hz')} loops/s • "
+                            f"{hub.get('rx_errors', 0)} bad lines • "
+                            f"{hub.get('i2c_errors', 0)} I2C errors"),
+            }
+            imu = hub.get('imu', {})
+            if imu.get('ok'):
+                imu_message = f"{imu.get('model')} • {imu.get('rate_hz')} Hz"
+                if not imu.get('gyro_bias_ready'):
+                    imu_message += ' • calibrating gyro (keep still)'
+            else:
+                imu_message = f"IMU {imu.get('model', 'not detected')}"
+            components['imu'] = {
+                'status': ok if imu.get('ok') else warn,
+                'running': bool(imu.get('ok')),
+                'message': imu_message,
+            }
+            tof = hub.get('tof', {})
+            live = [k for k, v in tof.items() if v.get('state') in ('ok', 'clear')]
+            missing = [k for k, v in tof.items() if v.get('state') == 'missing']
+            components['tof'] = {
+                'status': ok if len(live) == len(tof) and tof else warn,
+                'running': bool(live),
+                'message': (f'{len(live)}/{len(tof)} ToF sensors live'
+                            + (f" • missing: {', '.join(missing)}" if missing else '')),
+            }
+            pressed = hub.get('estop_pressed')
+            components['estop_button'] = {
+                'status': err if pressed else ok,
+                'running': True,
+                'message': 'PRESSED - motor power cut' if pressed else 'Released',
+            }
+
         # Odometry
         odom_dt = age(self.last_odom_time)
         components['odometry'] = {
@@ -853,6 +943,10 @@ class AMRSystemManager(Node):
         self.maps_pub.publish(msg)
 
     def _publish_battery(self):
+        # Real pack voltage from the sensor hub while it is fresh.
+        if self.hub_battery is not None and time.time() - self.last_hub_battery_time < 5.0:
+            self.battery_pub.publish(self.hub_battery)  # location = 'sensor_hub'
+            return
         if self.state_machine.current_state in (AMRState.MAPPING, AMRState.NAVIGATION):
             self.battery_pct = max(10.0, self.battery_pct - 0.01)
             self.battery_voltage = 22.0 + (self.battery_pct / 100.0) * 3.4
@@ -863,6 +957,7 @@ class AMRSystemManager(Node):
         b_msg.power_supply_status = BatteryState.POWER_SUPPLY_STATUS_DISCHARGING
         b_msg.power_supply_technology = BatteryState.POWER_SUPPLY_TECHNOLOGY_LION
         b_msg.present = True
+        b_msg.location = 'simulated'  # no battery monitor connected
         self.battery_pub.publish(b_msg)
 
     def _command_callback(self, msg: String):

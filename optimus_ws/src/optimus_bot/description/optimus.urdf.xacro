@@ -32,6 +32,8 @@
 
   <xacro:include
     filename="sensors/lidar.xacro"/>
+  <xacro:include
+    filename="sensors/sensor_hub.xacro"/>
 
 
   <!-- ========================================================= -->

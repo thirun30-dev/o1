@@ -61,13 +61,14 @@ An industrial Autonomous Mobile Robot (AMR) system for warehouse logistics built
 | Camera | Forward obstacle camera for low obstacles under the LiDAR plane: robot laptop webcam now (`camera:=laptop`), Raspberry Pi camera later (`camera:=picam`); optional depth camera (`depth_camera:=realsense` / `orbbec`); live view in the dashboard - see [Camera guide](docs/CAMERA.md) |
 | Odometry | ZLAC8015D wheel speed feedback, integrated by `optimus_drivetrain_node` |
 | Battery | 25.6 V nominal, 15 Ah, BMS 20 A |
-| Safety | Hardware stop button (cuts motor power); software E-STOP and 0.5 s command timeout |
+| Sensor hub | Arduino Nano over USB: 4 × VL53L0X ToF (front, rear, left, right), MPU9250 IMU, E-stop button sense, battery voltage; see [Sensor hub guide](docs/hardware/SENSOR_HUB.md) |
+| Safety | Hardware stop button (cuts motor power, also read by the sensor hub); software E-STOP and 0.5 s command timeout |
 | Computer | Robot laptop (Ubuntu 22.04 + ROS 2 Humble) or Raspberry Pi 4/5 - see [Raspberry Pi guide](docs/RASPBERRY_PI.md) |
 | Limits | 0.5 m/s, 1.0 rad/s (software); 350 RPM motor ceiling |
 
 **LiDAR field of view:** `/scan` carries the full 360° by default. If anything on the top deck ever blocks the rear, crop it with `lidar_fov_deg` (e.g. `ros2 launch optimus_bot lidar.launch.py lidar_fov_deg:=270`) or the `field_of_view_deg` parameter of `front_scan_filter`. Measure and update `lidar_x` / `lidar_z` in `description/sensors/lidar.xacro` and the container size in `description/base/base.xacro` — current values are estimates.
 
-**Planned upgrades:** ESP32-S2 sensor hub (IMU, rear ToF sensors, battery monitor, E-stop sense). Cameras, including a depth camera, are already supported - see [docs/CAMERA.md](docs/CAMERA.md). Until the battery monitor is added, the battery shown on the dashboard is simulated.
+**Sensor hub:** the Arduino Nano hub feeds the ToF sensors into a Nav2 costmap layer, reports the hardware E-stop button and measures the battery; see [docs/hardware/SENSOR_HUB.md](docs/hardware/SENSOR_HUB.md). Without the hub connected, the dashboard battery is simulated. Cameras, including a depth camera, are supported - see [docs/CAMERA.md](docs/CAMERA.md).
 
 ---
 
@@ -160,4 +161,5 @@ Detailed guides are available in the [`docs/`](docs/) directory:
 - [Hardware Migration Guide](docs/HARDWARE_MIGRATION.md) — Transferring from Gazebo simulation to physical AMR.
 - [Physical Robot Operation](docs/REAL_ROBOT_OPERATION.md) — Real-robot bringup, dashboard operations, and ROS/rosbridge service requests.
 - [RS-485 Wiring](docs/hardware/rs485_wiring.md) — Motor driver connection and serial troubleshooting.
+- [Sensor Hub](docs/hardware/SENSOR_HUB.md) — Arduino Nano with ToF, IMU, E-stop sense and battery monitor: wiring, flashing, calibration.
 - Package READMEs: `src/optimus_bot`, `src/zlac_drive`, `src/optimus_voice`, `src/optimus_sim`.

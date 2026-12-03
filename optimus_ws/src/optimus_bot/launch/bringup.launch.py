@@ -56,6 +56,30 @@ def _camera_stream(context):
     )]
 
 
+def _sensor_hub(context):
+    """
+    Arduino Nano sensor hub bridge (4 x VL53L0X ToF, MPU9250, E-stop, battery).
+
+    Real robot only. sensor_hub_port overrides the port in config/sensor_hub.yaml.
+    """
+    if LaunchConfiguration('simulation').perform(context).lower() == 'true':
+        return []
+    if LaunchConfiguration('sensor_hub').perform(context).lower() != 'true':
+        return []
+    share = get_package_share_directory('optimus_bot')
+    params = [os.path.join(share, 'config', 'sensor_hub.yaml')]
+    port = LaunchConfiguration('sensor_hub_port').perform(context).strip()
+    if port:
+        params.append({'port': port})
+    return [Node(
+        package='optimus_bot',
+        executable='sensor_hub_node.py',
+        name='optimus_sensor_hub',
+        output='screen',
+        parameters=params,
+    )]
+
+
 def generate_launch_description():
     pkg_optimus = get_package_share_directory('optimus_bot')
 
@@ -130,6 +154,18 @@ def generate_launch_description():
         default_value='laptop',
         description=('Obstacle camera profile from config/camera.yaml: laptop (robot '
                      'laptop webcam), picam (Raspberry Pi camera) or none')
+    )
+
+    sensor_hub_arg = DeclareLaunchArgument(
+        'sensor_hub',
+        default_value='true',
+        description=('Start the Arduino Nano sensor hub bridge (ToF, IMU, E-stop button, '
+                     'battery). Harmless when the Nano is unplugged: it keeps retrying')
+    )
+    sensor_hub_port_arg = DeclareLaunchArgument(
+        'sensor_hub_port',
+        default_value='',
+        description='Serial port of the sensor hub; empty = value in config/sensor_hub.yaml'
     )
 
     simulation = LaunchConfiguration('simulation')
@@ -284,6 +320,8 @@ def generate_launch_description():
         camera_arg,
         depth_camera_arg,
         use_joystick_arg,
+        sensor_hub_arg,
+        sensor_hub_port_arg,
         sim_launch,
         real_robot_launch,
         rosbridge_launch,
@@ -291,5 +329,6 @@ def generate_launch_description():
         location_mgr_node,
         voice_launch,
         joystick_group,
-        OpaqueFunction(function=_camera_stream)
+        OpaqueFunction(function=_camera_stream),
+        OpaqueFunction(function=_sensor_hub)
     ])
