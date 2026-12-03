@@ -152,7 +152,7 @@ def generate_launch_description():
             {
                 'robot_description': robot_description,
                 'use_sim_time': use_sim_time,
-                'update_rate': 50
+                'update_rate': 25
             }
         ]
     )
