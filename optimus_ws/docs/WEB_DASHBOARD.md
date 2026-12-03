@@ -59,9 +59,17 @@ connects with `wss://` and rosbridge must run with TLS:
 | **Diagnostics** | Robot specification (motors, RS485, LiDAR, drivetrain), live 360° LiDAR clearance by sector, wheel RPM from odometry, the live ROS graph (which robot nodes are running) and a **self-test** |
 | **System Logs** | Session statistics (distance, goals, peak speed, e-stops) and a live event log of mode changes, goals, e-stops and health changes |
 
+**Voice assistant:** the 3D Optimus badge in the bottom-right corner opens a chat
+docked in that corner (also **VOICE** in the header or Ctrl + ,). Talk with the mic
+(one command) or the ear button (hands-free, "Optimus, ..."), type, or use the
+quick commands; replies from `optimus_voice` appear as chat messages and can be
+spoken aloud. The badge reacts to the voice state: red while listening, spinning
+while the robot executes a command, blue while a reply is spoken.
+
 Header: connection status and settings, **VOICE** (Ctrl + ,), **SOP GUIDE**
 (step-by-step operating procedure), mode badge and **E-STOP**. On phones the
-bottom bar holds Map, Robot, Dispatch, Cameras, Logs, Voice and E-STOP.
+bottom bar holds Map, Robot, Dispatch, Cameras, Logs and E-STOP; the voice
+badge floats above it.
 
 All numbers come from the robot. Values the robot cannot measure are labelled:
 the battery is **simulated** unless the sensor hub is connected (then it is

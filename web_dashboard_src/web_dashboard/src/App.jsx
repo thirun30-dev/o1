@@ -529,17 +529,6 @@ export default function App() {
           <span className="text-[10px]">Logs</span>
         </button>
 
-        <button
-          onClick={() => openVoice(true)}
-          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
-            showVoice ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
-          }`}
-          aria-label="Voice command"
-        >
-          <Mic className="w-4 h-4" />
-          <span className="text-[10px]">Voice</span>
-        </button>
-
         {/* Mobile Quick E-STOP Button */}
         <button
           onClick={systemState?.is_emergency_stop ? handleResetEmergencyStop : handleEmergencyStop}
@@ -561,9 +550,10 @@ export default function App() {
         onClose={() => setShowSopModal(false)}
       />
 
-      {/* Voice Command Panel (Ctrl + ,) */}
+      {/* Optimus voice assistant: 3D badge launcher + docked chat (Ctrl + ,) */}
       <VoiceCommandModal
         isOpen={showVoice}
+        onOpen={() => openVoice(false)}
         onClose={closeVoice}
         connected={connected}
         listenRequest={voiceListenRequest}
