@@ -95,12 +95,37 @@ The project covers the full stack:
 
 **Planned:** an ESP32-S2 sensor hub (IMU, rear ToF sensors, battery monitor, E-stop sense). Until the battery monitor is fitted, the battery level on the dashboard is **simulated**.
 
+### 3D design
+
+The full robot was modelled in SOLIDWORKS. The CAD files are in [`O1_design/`](O1_design/):
+
+| File | Contents |
+|---|---|
+| `O1.SLDASM` | Top-level assembly of the complete robot |
+| `Body.SLDPRT` | Chassis body with the open storage bay on the top deck |
+| `ZLLG65ASM250 V1.0 SINGLE SHAFT.SLDPRT` | ZLTECH hub drive motor |
+| `Castor wheel SCtkb-75.SLDPRT` | Corner caster wheel (×4) |
+| `12.SLDPRT` | LiDAR with its mount |
+
+<p align="center">
+  <img src="O1_design/Images/isometric.png" alt="Optimus, isometric view" width="80%">
+</p>
+
+| Front | Back |
+|---|---|
+| ![Front view](O1_design/Images/front.png) | ![Back view](O1_design/Images/back.png) |
+| **Left** | **Right** |
+| ![Left view](O1_design/Images/left.png) | ![Right view](O1_design/Images/right.png) |
+| **Top** | **Bottom** |
+| ![Top view](O1_design/Images/top.png) | ![Bottom view](O1_design/Images/bottom.png) |
+
 ---
 
 ## Repository structure
 
 ```text
 .
+├── O1_design/                      # SOLIDWORKS CAD (assembly, parts) and view screenshots
 ├── optimus_ws/                     # ROS 2 workspace
 │   ├── src/
 │   │   ├── optimus_bot/            # URDF, launch, config, drivetrain node, managers, camera nodes
