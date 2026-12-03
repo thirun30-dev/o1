@@ -25,7 +25,7 @@ export function useRos() {
   const [locations, setLocations] = useState(INITIAL_LOCATIONS);
   const [maps, setMaps] = useState(INITIAL_MAPS);
   // Demo values until rosbridge connects.
-  const [battery, setBattery] = useState({ percentage: 0.95, voltage: 26.4, current: -0.6 });
+  const [battery, setBattery] = useState({ percentage: 0.95, voltage: 26.4, current: -0.6, location: 'simulated' });
   const [mapData, setMapData] = useState(null);
   const [globalCostmap, setGlobalCostmap] = useState(null);
   const [localCostmap, setLocalCostmap] = useState(null);
@@ -69,7 +69,7 @@ export function useRos() {
     };
     const onLocs = (data) => setLocations(Array.isArray(data) ? data : []);
     const onMaps = (data) => setMaps(Array.isArray(data) && data.length > 0 ? data : INITIAL_MAPS);
-    const onBat = (data) => setBattery({ percentage: data.percentage, voltage: data.voltage, current: data.current });
+    const onBat = (data) => setBattery({ percentage: data.percentage, voltage: data.voltage, current: data.current, location: data.location || '' });
     const onMap = (data) => setMapData(data);
     const onGlobalCostmap = (data) => setGlobalCostmap(data);
     const onLocalCostmap = (data) => setLocalCostmap(data);

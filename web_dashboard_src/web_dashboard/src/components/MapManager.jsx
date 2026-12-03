@@ -62,13 +62,13 @@ export default function MapManager({
           <label className="block text-xs font-mono font-bold text-slate-200 uppercase">
             CURRENT SLAM OCCUPANCY MAP (/map)
           </label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               type="text"
               value={mapInput}
               onChange={(e) => setMapInput(e.target.value)}
               placeholder="e.g. warehouse_sector_b"
-              className="flex-1 clay-inset bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-50 font-mono focus:border-orange-500 focus:outline-none"
+              className="flex-1 min-w-[140px] clay-inset bg-slate-800/40 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-50 font-mono focus:border-orange-500 focus:outline-none"
             />
             <button
               type="submit"
@@ -81,7 +81,7 @@ export default function MapManager({
             <button
               type="button"
               onClick={handleSerialize}
-              className="btn-clay-white text-xs px-3 py-2 flex items-center gap-1 shrink-0 font-bold hover:border-purple-500/40 text-purple-300 cursor-pointer"
+              className="btn-clay-white text-xs px-3 py-2 flex items-center gap-1 shrink-0 font-bold hover:border-sky-500/40 text-sky-300 cursor-pointer"
               title="Serialize SLAM Toolbox pose graph (.posegraph and .data)"
             >
               SERIALIZE

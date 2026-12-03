@@ -92,7 +92,7 @@ export default function RobotStatus({ robotPose, velocity, battery, navStatus })
             </div>
             <div>
               <div className="text-[11px] font-mono text-slate-50 font-bold">{ROBOT_SPEC.power.nominalV} V SUPPLY</div>
-              <div className="text-[10px] font-mono text-slate-400" title="No battery monitor is connected; amr_system_manager publishes a simulated value">{batVolt} V • simulated (no battery monitor)</div>
+              <div className={`text-[10px] font-mono ${bat.measured ? 'text-slate-400' : 'text-amber-400'}`} title={bat.measured ? 'Pack voltage measured by the sensor hub' : 'Sensor hub not connected; amr_system_manager publishes a simulated value'}>{batVolt} V • {bat.measured ? 'measured by sensor hub' : 'simulated (no sensor hub)'}</div>
             </div>
           </div>
           <div className="w-28">

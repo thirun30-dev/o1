@@ -7,22 +7,69 @@
    Optimus orange as the single brand accent.
    ========================================================================= */
 
+/* Palette: Optimus red (brand), royal blue (secondary), silver / gunmetal
+   surfaces, small yellow + white accents. Tailwind's orange / sky / slate
+   scales are remapped so every existing utility class follows the theme. */
+@theme {
+  --color-orange-50: #fff1f2;
+  --color-orange-100: #ffe1e3;
+  --color-orange-200: #ffc7cc;
+  --color-orange-300: #ff9ba4;
+  --color-orange-400: #ff5c69;
+  --color-orange-500: #e11d2e;
+  --color-orange-600: #bf1526;
+  --color-orange-700: #9c101f;
+  --color-orange-800: #7e111d;
+  --color-orange-900: #65121c;
+  --color-orange-950: #39050b;
+
+  --color-sky-50: #eff4ff;
+  --color-sky-100: #dce7ff;
+  --color-sky-200: #bcd0ff;
+  --color-sky-300: #8eb0ff;
+  --color-sky-400: #5b8cff;
+  --color-sky-500: #2f6bff;
+  --color-sky-600: #1f52e0;
+  --color-sky-700: #1a42b5;
+  --color-sky-800: #1b3a8f;
+  --color-sky-900: #1c3571;
+  --color-sky-950: #0c1a3d;
+
+  /* Silver / gunmetal with a cold blue cast */
+  --color-slate-50: #f7f9fc;
+  --color-slate-100: #edf1f6;
+  --color-slate-200: #dbe1ea;
+  --color-slate-300: #c0c9d6;
+  --color-slate-400: #9aa6b9;
+  --color-slate-500: #6c7990;
+  --color-slate-600: #48556d;
+  --color-slate-700: #2c3952;
+  --color-slate-800: #19243b;
+  --color-slate-900: #0e162a;
+  --color-slate-950: #070d1d;
+}
+
 :root {
   color-scheme: dark;
 
-  --oc-bg: #070b14;            /* page */
-  --oc-surface: #0e1524;       /* cards */
-  --oc-surface-2: #131c2e;     /* raised / hover */
-  --oc-inset: #0a101c;         /* wells, inputs */
-  --oc-border: #1e293b;
-  --oc-border-strong: #2b3a52;
-  --oc-text: #e6edf7;
-  --oc-text-dim: #94a3b8;
-  --oc-accent: #f97316;
-  --oc-accent-strong: #ea580c;
+  --oc-bg: #050a18;            /* page: deep navy */
+  --oc-surface: #0c1426;       /* cards */
+  --oc-surface-2: #121d35;     /* raised / hover */
+  --oc-inset: #08101f;         /* wells, inputs */
+  --oc-border: #1a2640;
+  --oc-border-strong: #33425f;
+  --oc-text: #edf1f6;
+  --oc-text-dim: #9aa6b9;
+  --oc-accent: #e11d2e;        /* Optimus red */
+  --oc-accent-strong: #bf1526;
+  --oc-blue: #2f6bff;          /* royal blue */
+  --oc-blue-soft: #5b8cff;
+  --oc-silver: #c0c9d6;
+  --oc-yellow: #ffd23f;        /* small accents only */
+  --oc-white: #ffffff;
   --oc-ok: #22c55e;
   --oc-warn: #f59e0b;
-  --oc-err: #ef4444;
+  --oc-err: #ff3b3b;
 }
 
 @layer base {
@@ -61,7 +108,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--oc-accent);
+    outline: 2px solid var(--oc-yellow);
     outline-offset: 2px;
   }
 
@@ -80,7 +127,7 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1f2a3d;
+  background: #26324c;
   border-radius: 8px;
   border: 2px solid var(--oc-bg);
 }
@@ -88,7 +135,7 @@
   background: var(--oc-accent);
 }
 * {
-  scrollbar-color: #1f2a3d transparent;
+  scrollbar-color: #26324c transparent;
 }
 
 .smooth-scroll {
@@ -108,8 +155,8 @@
 .bg-ambient-pattern {
   background-color: var(--oc-bg);
   background-image:
-    radial-gradient(1200px 600px at 0% -10%, rgba(249, 115, 22, 0.08), transparent 60%),
-    radial-gradient(900px 500px at 100% 110%, rgba(56, 189, 248, 0.06), transparent 60%),
+    radial-gradient(1200px 600px at 0% -10%, rgba(225, 29, 46, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 100% 110%, rgba(47, 107, 255, 0.06), transparent 60%),
     linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
   background-size: auto, auto, 32px 32px, 32px 32px;
@@ -169,9 +216,10 @@
 /* Panel header bar: accent rule on the left instead of a solid black slab */
 .panel-header {
   padding: 10px 14px;
-  background: linear-gradient(90deg, rgba(249, 115, 22, 0.09) 0%, rgba(10, 16, 28, 0.6) 35%, rgba(10, 16, 28, 0.6) 100%) !important;
+  background: linear-gradient(90deg, rgba(225, 29, 46, 0.09) 0%, rgba(10, 16, 28, 0.6) 35%, rgba(10, 16, 28, 0.6) 100%) !important;
   border-bottom: 1px solid var(--oc-border) !important;
   box-shadow: inset 3px 0 0 var(--oc-accent);
+  position: relative;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -184,14 +232,14 @@
 
 /* Hazard stripes */
 .hazard-stripes {
-  background: repeating-linear-gradient(-45deg, #f97316, #f97316 10px, #070b14 10px, #070b14 20px);
+  background: repeating-linear-gradient(-45deg, #e11d2e, #e11d2e 10px, #050a18 10px, #050a18 20px);
 }
 
 .hazard-stripes-subtle {
   background: repeating-linear-gradient(
     -45deg,
-    rgba(249, 115, 22, 0.1),
-    rgba(249, 115, 22, 0.1) 8px,
+    rgba(225, 29, 46, 0.1),
+    rgba(225, 29, 46, 0.1) 8px,
     transparent 8px,
     transparent 16px
   );
@@ -214,9 +262,9 @@
   color: #fca5a5;
 }
 .badge-orange {
-  background: rgba(249, 115, 22, 0.12);
-  border: 1px solid rgba(249, 115, 22, 0.35);
-  color: #fdba74;
+  background: rgba(225, 29, 46, 0.12);
+  border: 1px solid rgba(225, 29, 46, 0.35);
+  color: #ff9ba4;
 }
 
 /* -------------------------------------------------------------------------
@@ -241,22 +289,22 @@
 .btn-clay-orange,
 .btn-bumble,
 .btn-primary {
-  background: linear-gradient(180deg, #fb8a3c 0%, #ea580c 100%);
+  background: linear-gradient(180deg, #f0414f 0%, #bf1526 100%);
   color: #ffffff;
   font-weight: 800;
-  border: 1px solid rgba(253, 186, 116, 0.35);
+  border: 1px solid rgba(255, 155, 164, 0.35);
   box-shadow:
-    0 0 0 1px rgba(234, 88, 12, 0.4),
-    0 6px 18px -6px rgba(249, 115, 22, 0.65),
+    0 0 0 1px rgba(191, 21, 38, 0.4),
+    0 6px 18px -6px rgba(225, 29, 46, 0.65),
     inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .btn-clay-orange:hover:not(:disabled),
 .btn-bumble:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fdba74 0%, #f97316 100%);
+  background: linear-gradient(180deg, #ff9ba4 0%, #e11d2e 100%);
   box-shadow:
-    0 0 0 1px rgba(249, 115, 22, 0.55),
-    0 8px 22px -6px rgba(249, 115, 22, 0.8),
+    0 0 0 1px rgba(225, 29, 46, 0.55),
+    0 8px 22px -6px rgba(225, 29, 46, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transform: translateY(-1px);
 }
@@ -264,7 +312,7 @@
 .btn-bumble:active:not(:disabled),
 .btn-primary:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 0 0 1px rgba(234, 88, 12, 0.5), inset 0 2px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgba(191, 21, 38, 0.5), inset 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 /* Secondary: outlined dark button */
@@ -277,9 +325,9 @@
 }
 .btn-clay-white:hover:not(:disabled),
 .btn-secondary:hover:not(:disabled) {
-  background: #1a2539;
+  background: #16223d;
   color: #ffffff;
-  border-color: rgba(249, 115, 22, 0.55);
+  border-color: rgba(225, 29, 46, 0.55);
   transform: translateY(-1px);
 }
 .btn-clay-white:active:not(:disabled),
@@ -371,7 +419,202 @@
 }
 
 .glow-orange {
-  box-shadow: 0 0 16px rgba(249, 115, 22, 0.45);
+  box-shadow: 0 0 16px rgba(225, 29, 46, 0.45);
+}
+
+/* =========================================================================
+   OPTIMUS motion + depth layer
+   ========================================================================= */
+
+/* Panel header: red -> blue rule with a small yellow tick */
+.panel-header::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--oc-accent) 0%, var(--oc-accent) 55%, var(--oc-blue) 100%);
+}
+.panel-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 6px;
+  background: var(--oc-yellow);
+}
+
+/* Drifting red / blue light behind everything */
+.oc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.oc-backdrop::before,
+.oc-backdrop::after {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.16;
+  will-change: transform;
+}
+.oc-backdrop::before {
+  background: radial-gradient(circle, var(--oc-accent) 0%, transparent 65%);
+  top: -35vmax;
+  left: -20vmax;
+  animation: oc-drift-a 26s ease-in-out infinite alternate;
+}
+.oc-backdrop::after {
+  background: radial-gradient(circle, var(--oc-blue) 0%, transparent 65%);
+  bottom: -40vmax;
+  right: -20vmax;
+  animation: oc-drift-b 32s ease-in-out infinite alternate;
+}
+@keyframes oc-drift-a {
+  to { transform: translate(18vmax, 12vmax) scale(1.15); }
+}
+@keyframes oc-drift-b {
+  to { transform: translate(-16vmax, -10vmax) scale(1.1); }
+}
+
+/* Header: red | silver | blue line with a travelling white glint */
+.oc-header-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--oc-accent) 0%, var(--oc-accent) 30%, var(--oc-silver) 50%, var(--oc-blue) 70%, var(--oc-blue) 100%);
+  overflow: hidden;
+}
+.oc-header-rule::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 120px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+  animation: oc-glint 5s ease-in-out infinite;
+}
+@keyframes oc-glint {
+  0% { transform: translateX(-140px); }
+  60%, 100% { transform: translateX(100vw); }
+}
+
+/* Brushed-metal wordmark with a passing shine */
+.oc-wordmark {
+  background: linear-gradient(100deg, #8d99ad 0%, #f7f9fc 22%, #aeb8c8 40%, #ffffff 50%, #9aa6b9 62%, #e6ebf2 80%, #8d99ad 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: oc-shine 7s linear infinite;
+}
+@keyframes oc-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+/* Panels rise in on first render, staggered with --d */
+.oc-rise {
+  animation: oc-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes oc-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Pointer-tracked 3D tilt for small tiles (see hooks/useTilt.js) */
+.tilt-3d {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.25s ease-out, border-color 0.15s ease, box-shadow 0.25s ease;
+  transform-style: preserve-3d;
+  position: relative;
+}
+.tilt-3d:hover {
+  border-color: var(--oc-border-strong);
+  box-shadow: 0 14px 30px -14px rgba(47, 107, 255, 0.45), 0 0 0 1px rgba(225, 29, 46, 0.15);
+}
+.tilt-3d::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.07), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.tilt-3d:hover::after {
+  opacity: 1;
+}
+
+/* ---------------- 3D robot (components/Robot3D.jsx) ---------------- */
+.r3d-viewport {
+  perspective: 1100px;
+  perspective-origin: 50% 35%;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+.r3d-viewport:active {
+  cursor: grabbing;
+}
+.r3d-stage,
+.r3d-stage * {
+  transform-style: preserve-3d;
+}
+.r3d-stage {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 0;
+  height: 0;
+}
+.r3d-face {
+  position: absolute;
+  backface-visibility: visible;
+}
+.r3d-part {
+  cursor: pointer;
+}
+.r3d-part.is-selected .r3d-face {
+  outline: 1px solid var(--oc-yellow);
+  outline-offset: -1px;
+}
+.r3d-floor {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(47, 107, 255, 0.18) 0%, rgba(47, 107, 255, 0.05) 45%, transparent 70%),
+    repeating-radial-gradient(circle, transparent 0 39px, rgba(154, 166, 185, 0.16) 39px 40px);
+}
+.r3d-sweep {
+  position: absolute;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(225, 29, 46, 0.3), rgba(225, 29, 46, 0) 50deg, transparent 360deg);
+  animation: radar-spin 2.4s linear infinite;
+}
+.r3d-headlight {
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 6px 2px rgba(255, 255, 255, 0.8);
+}
+.r3d-beacon {
+  border-radius: 50%;
+  animation: oc-beacon 1.4s ease-in-out infinite;
+}
+@keyframes oc-beacon {
+  0%, 100% { opacity: 1; box-shadow: 0 0 10px 3px var(--beacon, #22c55e); }
+  50% { opacity: 0.45; box-shadow: 0 0 2px 0 var(--beacon, #22c55e); }
 }
 
 @media (prefers-reduced-motion: reduce) {

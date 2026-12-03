@@ -1,7 +1,7 @@
 import React from 'react';
 import { Power, Layers, Compass, Navigation, Cpu } from 'lucide-react';
 
-export default function ModeSelector({ systemState, onCommand, activeMap }) {
+export default function ModeSelector({ systemState, onCommand, activeMap, compact = false }) {
   const currentMode = systemState?.state || 'READY';
   const isEstop = systemState?.is_emergency_stop || systemState?.state === 'EMERGENCY_STOP';
 
@@ -97,9 +97,9 @@ export default function ModeSelector({ systemState, onCommand, activeMap }) {
               : currentMode === 'NAVIGATION' 
               ? 'bg-orange-500 text-white border-orange-400 shadow-xs' 
               : currentMode === 'MAPPING' 
-              ? 'bg-purple-950/80 border-purple-500 text-purple-300' 
+              ? 'bg-yellow-400/10 border-yellow-400/60 text-yellow-200'
               : currentMode === 'LOCALIZATION'
-              ? 'bg-teal-950/80 border-teal-500 text-teal-300'
+              ? 'bg-sky-950/80 border-sky-500 text-sky-200'
               : 'bg-emerald-950/90 border-emerald-500/80 text-emerald-300 shadow-xs'
           }`}>
             <span className={`h-1.5 w-1.5 rounded-full ${
@@ -113,7 +113,7 @@ export default function ModeSelector({ systemState, onCommand, activeMap }) {
       </div>
 
       {/* 4 Tactile Autonomy Mode Cards */}
-      <div className="p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono flex-1">
+      <div className={`grid gap-2.5 font-mono flex-1 ${compact ? 'p-2.5 grid-cols-2' : 'p-3.5 grid-cols-2 sm:grid-cols-4'}`}>
         {modes.map((m) => {
           const Icon = m.icon;
           return (

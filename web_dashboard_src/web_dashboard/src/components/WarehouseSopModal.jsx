@@ -49,7 +49,7 @@ export default function WarehouseSopModal({ isOpen, onClose }) {
       icon: Power,
       color: 'text-emerald-500',
       badgeColor: 'bg-emerald-950/80 text-emerald-300 border-emerald-700',
-      summary: 'Initialize hardware, verify 50Hz odometry, and set mode to READY.',
+      summary: 'Initialize hardware, verify 25 Hz odometry, and set mode to READY.',
       details: [
         {
           heading: '1. Click [1. START ROBOT / READY]',
@@ -57,7 +57,7 @@ export default function WarehouseSopModal({ isOpen, onClose }) {
         },
         {
           heading: '2. Verify Subsystem Health',
-          text: 'Switch to the HEALTH tab or check the Diagnostics panel. Ensure: LiDAR reports ~10 Hz (360°), Odometry reports 50 Hz from the ZLAC8015D drivers, and TF tree (odom -> base_link -> lidar_link) is nominal.'
+          text: 'Open the Robot & Sensors page (health list) or the Diagnostics page. Ensure: LiDAR reports ~10 Hz (360°), Odometry reports 25 Hz from the ZLAC8015D driver (the LIVE SENSOR READINGS panel shows /odom and /joint_states arriving; rates there are capped by rosbridge throttling), and TF tree (odom -> base_link -> lidar_link) is nominal.'
         },
         {
           heading: '3. Test Safe Teleoperation',

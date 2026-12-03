@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Wifi, WifiOff, AlertOctagon, ShieldAlert, Cpu,
-  LayoutDashboard, Navigation, Settings2, PowerOff, BookOpen, Bot, Terminal, Mic, Camera
+  LayoutDashboard, Navigation, Settings2, PowerOff, BookOpen, Bot, Terminal, Mic, Camera, Map as MapIcon
 } from 'lucide-react';
 import { pageIsSecure, normalizeRosUrl, certTrustUrl } from '../ros/rosConnection';
 
@@ -33,7 +33,8 @@ export default function Header({
   };
 
   const templates = [
-    { id: 'COCKPIT', label: 'Cockpit', icon: LayoutDashboard },
+    { id: 'COCKPIT', label: 'Map & Nav', icon: MapIcon },
+    { id: 'ROBOT', label: 'Robot & Sensors', icon: Bot },
     { id: 'DISPATCHER', label: 'POI Dispatcher', icon: Navigation },
     { id: 'CAMERAS', label: 'Cameras', icon: Camera },
     { id: 'DIAGNOSTICS', label: 'Diagnostics', icon: Cpu },
@@ -42,9 +43,12 @@ export default function Header({
 
   return (
     <header className="bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-50 shadow-md text-white">
+      {/* Red | silver | blue rule with a travelling glint */}
+      <div className="oc-header-rule" aria-hidden="true" />
+
       {/* 1. OPTIMUS AMR Aesthetic Autonomous Robot Brand */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        <div className="relative flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 text-white font-mono font-black text-sm sm:text-base shadow-md border border-orange-400/50 shrink-0">
+        <div className="relative flex items-center justify-center h-9 w-9 sm:h-10 sm:w-10 rounded-2xl bg-gradient-to-br from-orange-500 via-orange-600 to-sky-600 text-white font-mono font-black text-sm sm:text-base shadow-md border border-white/25 shrink-0">
           <Bot className="w-5 h-5 text-white" />
           <span className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-slate-950 ${
             connected ? 'bg-emerald-400' : 'bg-amber-400'
@@ -53,8 +57,8 @@ export default function Header({
 
         <div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <h1 className="text-xs sm:text-sm font-black tracking-tight text-white flex items-center gap-1 font-mono">
-              OPTIMUS
+            <h1 className="text-xs sm:text-sm font-black tracking-[0.12em] text-white flex items-center gap-1 font-mono">
+              <span className="oc-wordmark">OPTIMUS</span>
               <span className="text-[9px] sm:text-[10px] font-extrabold px-1.5 py-0.2 rounded-md bg-orange-500/20 text-orange-400 border border-orange-500/30 ml-0.5">
                 AMR
               </span>
@@ -75,7 +79,7 @@ export default function Header({
       </div>
 
       {/* 2. Professional Template Navigation Pills (Glassmorphic Segmented Control) */}
-      <div className="hidden md:flex items-center p-1 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-inner gap-1">
+      <div className="hidden xl:flex items-center p-1 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-inner gap-1">
         {templates.map(tmpl => {
           const Icon = tmpl.icon;
           const isActive = activeTemplate === tmpl.id;
@@ -92,8 +96,8 @@ export default function Header({
               }`}
             >
               <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-              {/* Icon-only below 2xl so the header fits without horizontal scroll */}
-              <span className="hidden 2xl:inline">{tmpl.label}</span>
+              {/* Icon-only below 1800px so the header (and its E-STOP) always fits */}
+              <span className="hidden min-[1800px]:inline">{tmpl.label}</span>
             </button>
           );
         })}
@@ -139,7 +143,7 @@ export default function Header({
               title="Disconnect from ROS 2 WebSocket bridge"
             >
               <PowerOff className="w-3.5 h-3.5 text-red-400 shrink-0" />
-              <span className="hidden sm:inline">DISCONNECT</span>
+              <span className="hidden xl:inline">DISCONNECT</span>
             </button>
           ) : (
             <button
@@ -148,7 +152,7 @@ export default function Header({
               title="Connect to ROS 2 WebSocket bridge"
             >
               <Wifi className="w-3.5 h-3.5 text-white shrink-0" />
-              <span className="hidden sm:inline">CONNECT</span>
+              <span className="hidden xl:inline">CONNECT</span>
             </button>
           )}
 
@@ -292,8 +296,8 @@ export default function Header({
             aria-keyshortcuts="Control+Comma"
           >
             <Mic className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden lg:inline">VOICE</span>
-            <kbd className="hidden xl:inline px-1 rounded bg-slate-900/60 border border-slate-600 text-[10px] text-slate-300">Ctrl+,</kbd>
+            <span className="hidden xl:inline">VOICE</span>
+            <kbd className="hidden 2xl:inline px-1 rounded bg-slate-900/60 border border-slate-600 text-[10px] text-slate-300">Ctrl+,</kbd>
           </button>
         )}
 
@@ -305,7 +309,7 @@ export default function Header({
             title="Standard Operating Procedure (SOP) Guide"
           >
             <BookOpen className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-            <span className="hidden lg:inline">SOP GUIDE</span>
+            <span className="hidden xl:inline">SOP GUIDE</span>
             <span className="lg:hidden">SOP</span>
           </button>
         )}

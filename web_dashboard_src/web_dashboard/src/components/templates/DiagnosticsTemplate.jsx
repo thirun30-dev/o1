@@ -8,11 +8,10 @@ import {
 } from 'lucide-react';
 import { batteryView } from '../../utils/battery';
 import { ROBOT_SPEC, ROBOT_NODES, wheelRpm } from '../../config/robotSpec';
+import { analyzeScan, BODY_RING_M, INFLATION_M } from '../../utils/scanAnalysis';
 import rosConnection from '../../ros/rosConnection';
 
 const SPEC = ROBOT_SPEC;
-const BODY_RING_M = Number(SPEC.body.footprintCornerM.toFixed(2));
-const INFLATION_M = SPEC.navigation.inflationRadiusM;
 const fmtDist = (d) => (d == null ? '--' : d.toFixed(2));
 
 export default function DiagnosticsTemplate({
@@ -22,7 +21,8 @@ export default function DiagnosticsTemplate({
   battery,
   systemHealth,
   systemState,
-  connected
+  connected,
+  telemetry
 }) {
   const lidarCanvasRef = useRef(null);
   const [viewZoom, setViewZoom] = useState(4.0); // max meters displayed (2m, 4m, 8m)
@@ -53,78 +53,7 @@ export default function DiagnosticsTemplate({
   };
 
   // 1. Compute 4-Sector Real-Time Obstacle Clearances from laserScan
-  const sectorData = useMemo(() => {
-    let front = 999;
-    let right = 999;
-    let rear = 999;
-    let left = 999;
-    let closestOverall = { dist: 999, angleDeg: 0 };
-    let totalRays = 0;
-    let activeRays = 0;
-
-    if (laserScan?.ranges?.length > 0) { // CBOR delivers ranges as a Float32Array, not an Array
-      const ranges = laserScan.ranges;
-      totalRays = ranges.length;
-      const minAngle = laserScan.angle_min != null ? laserScan.angle_min : -Math.PI;
-      const inc = laserScan.angle_increment != null ? laserScan.angle_increment : (Math.PI / 180);
-      const minRange = laserScan.range_min || 0.15;
-      const maxRange = laserScan.range_max || 12.0;
-
-      for (let i = 0; i < ranges.length; i++) {
-        const r = ranges[i];
-        if (r >= minRange && r <= maxRange) {
-          activeRays++;
-          let ang = minAngle + i * inc;
-          ang = Math.atan2(Math.sin(ang), Math.cos(ang));
-          const deg = ang * (180 / Math.PI);
-
-          if (r < closestOverall.dist) {
-            closestOverall = { dist: r, angleDeg: Math.round(deg) };
-          }
-
-          // Sector breakdown (relative to Optimus heading):
-          // Front: 0° ± 30°
-          if (deg >= -30 && deg <= 30) {
-            if (r < front) front = r;
-          }
-          // Left Flank: +90° ± 30° (ROS angles are counter-clockwise, REP-103)
-          else if (deg >= 60 && deg <= 120) {
-            if (r < left) left = r;
-          }
-          // Rear: 180° ± 30° (>= 150° or <= -150°)
-          else if (deg >= 150 || deg <= -150) {
-            if (r < rear) rear = r;
-          }
-          // Right Flank: -90° ± 30°
-          else if (deg >= -120 && deg <= -60) {
-            if (r < right) right = r;
-          }
-        }
-      }
-    }
-
-    const hasScan = totalRays > 0;
-    // Distances are from the LiDAR. The thresholds are the robot's real
-    // geometry, not stop/slow zones (the robot has no distance-based stop).
-    const getStatus = (dist) => {
-      if (!hasScan) return { label: 'NO SCAN', color: 'text-slate-400', bg: 'bg-slate-800/40 border-slate-700', dot: 'bg-slate-400' };
-      if (dist < BODY_RING_M) return { label: 'AT BODY EDGE', color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/40', dot: 'bg-red-500' };
-      if (dist < INFLATION_M) return { label: 'IN NAV2 INFLATION', color: 'text-amber-400', bg: 'bg-amber-500/10 border-amber-500/40', dot: 'bg-amber-500' };
-      return { label: 'CLEAR', color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/40', dot: 'bg-emerald-500' };
-    };
-    const maxRange = SPEC.lidar.rangeM;
-    const sector = (d) => ({ dist: !hasScan ? null : d === 999 ? maxRange : d, status: getStatus(d) });
-
-    return {
-      front: sector(front),
-      right: sector(right),
-      rear: sector(rear),
-      left: sector(left),
-      closest: !hasScan ? { dist: null, angleDeg: 0 } : closestOverall.dist === 999 ? { dist: maxRange, angleDeg: 0 } : closestOverall,
-      totalRays,
-      activeRays
-    };
-  }, [laserScan]);
+  const sectorData = useMemo(() => analyzeScan(laserScan), [laserScan]);
 
   // 2. Draw 360° LiDAR Safety Envelope & Obstacle Field (Technical Canvas, No Fake Radar)
   useEffect(() => {
@@ -201,7 +130,7 @@ export default function DiagnosticsTemplate({
 
     // Sector Cone Guides (±30° from Front 0° heading)
     const coneAngle = 30 * (Math.PI / 180);
-    ctx.strokeStyle = 'rgba(249, 115, 22, 0.25)';
+    ctx.strokeStyle = 'rgba(225, 29, 46, 0.25)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -257,7 +186,7 @@ export default function DiagnosticsTemplate({
     const axleY = center + 8;
 
     // Chassis Body (Safety Orange)
-    ctx.fillStyle = '#ea580c';
+    ctx.fillStyle = '#bf1526';
     ctx.strokeStyle = '#090d16';
     ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -272,7 +201,7 @@ export default function DiagnosticsTemplate({
 
     // Differential Drive Wheels on Axle
     ctx.fillStyle = '#020617';
-    ctx.strokeStyle = '#f97316';
+    ctx.strokeStyle = '#e11d2e';
     ctx.lineWidth = 1;
     ctx.fillRect(center - 15, axleY - 4, 3, 9);
     ctx.strokeRect(center - 15, axleY - 4, 3, 9);
@@ -283,7 +212,7 @@ export default function DiagnosticsTemplate({
     // Displayed at front of chassis
     const lidarY = chassisTop + 2;
     ctx.fillStyle = '#090d16';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#5b8cff';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(center, lidarY, 4.5, 0, Math.PI * 2);
@@ -297,15 +226,20 @@ export default function DiagnosticsTemplate({
     ctx.fill();
 
     // URDF Offset Annotation
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#5b8cff';
     ctx.font = 'bold 7.5px JetBrains Mono';
     ctx.fillText(`+${SPEC.lidar.mountForwardM.toFixed(2)}m OFFSET`, center - 26, lidarY - 7);
   }, [laserScan, viewZoom, sectorData]);
 
-  // Wheel speeds from the measured body velocity (/odom) and the real
-  // drivetrain geometry. The ZLAC8015D does not report current or
-  // temperature to the robot software, so those are not shown.
-  const { left: rpmLeft, right: rpmRight } = wheelRpm(velocity?.linear, velocity?.angular);
+  // Wheel speeds: measured ZLAC8015D encoder feedback (/joint_states) when
+  // it is live, otherwise derived from /odom with the drivetrain geometry.
+  // The driver integration does not report current or temperature.
+  const odomRpm = wheelRpm(velocity?.linear, velocity?.angular);
+  const measured = telemetry?.wheels;
+  const rpmSource = measured ? 'ENCODERS' : 'ODOMETRY';
+  const rpmLeft = measured?.leftRpm != null ? Math.round(measured.leftRpm) : odomRpm.left;
+  const rpmRight = measured?.rightRpm != null ? Math.round(measured.rightRpm) : odomRpm.right;
+  const scanStream = telemetry?.streams?.scan;
   const bat = batteryView(battery);
   const batVolt = bat.voltText;
   const batPct = bat.pctText;
@@ -410,12 +344,13 @@ export default function DiagnosticsTemplate({
         drive: {
           status: comps.controller ?? null,
           body_velocity: { linear_mps: Number(velocity?.linear || 0), angular_radps: Number(velocity?.angular || 0) },
-          wheel_rpm_from_odometry: { left: rpmLeft, right: rpmRight },
+          wheel_rpm: { left: rpmLeft, right: rpmRight, source: rpmSource.toLowerCase() },
+          wheel_travel_session_m: telemetry?.travelM ?? null,
           motor_current_temperature: 'not reported by the ZLAC8015D driver integration'
         },
         odometry: comps.odometry ?? null,
         tf: comps.tf ?? null,
-        battery: { telemetry: SPEC.power.batteryTelemetry, voltage_v: bat.volt, percentage: bat.pct },
+        battery: { source: bat.sourceText, voltage_v: bat.volt, percentage: bat.pct },
         ros_nodes: rosNodes.map(({ name, group, running }) => ({ name, group, running }))
       }
     };
@@ -501,7 +436,7 @@ export default function DiagnosticsTemplate({
             </div>
             <div className={`text-[10px] font-bold flex items-center gap-1 ${systemHealth?.components?.lidar?.status === 'OK' ? 'text-emerald-400' : 'text-amber-400'}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${systemHealth?.components?.lidar?.status === 'OK' ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
-              {connected ? (systemHealth?.components?.lidar?.message || 'Waiting for /scan') : `~${SPEC.lidar.nominalRateHz} Hz nominal • offline`}
+              {connected ? (scanStream?.live ? `${scanStream.hz.toFixed(1)} Hz received • ${sectorData.activeRays} valid` : (systemHealth?.components?.lidar?.message || 'Waiting for /scan')) : `~${SPEC.lidar.nominalRateHz} Hz nominal • offline`}
             </div>
           </div>
           <div className="p-2.5 rounded-2xl bg-orange-500/10 border border-orange-500/30 text-orange-400 shadow-2xs">
@@ -532,7 +467,7 @@ export default function DiagnosticsTemplate({
             <div className="text-xl font-black text-slate-50">
               {rpmLeft} / {rpmRight} <span className="text-xs text-slate-400 font-normal">RPM</span>
             </div>
-            <div className="text-[10px] text-slate-300 font-bold">FROM ODOMETRY • RATED {SPEC.motor.ratedRpm} RPM</div>
+            <div className="text-[10px] text-slate-300 font-bold">FROM {rpmSource} • RATED {SPEC.motor.ratedRpm} RPM</div>
           </div>
           <div className="p-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 shadow-2xs">
             <Boxes className="w-5 h-5" />
@@ -542,7 +477,7 @@ export default function DiagnosticsTemplate({
         {/* Power Rail Card */}
         <div className="clay-card p-3.5 flex items-center justify-between hover:border-slate-700 transition-all">
           <div>
-            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{SPEC.power.nominalV} V SUPPLY • BATTERY SIMULATED</div>
+            <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">{SPEC.power.nominalV} V SUPPLY • BATTERY {bat.measured ? 'MEASURED' : 'SIMULATED'}</div>
             <div className="text-xl font-black text-orange-400">
               {batVolt} <span className="text-xs text-slate-400 font-normal">V</span>
             </div>

@@ -60,6 +60,11 @@ class ROSConnectionManager {
       plan: [],
       localPlan: [],
       odom: [],
+      jointStates: [],
+      imu: [],
+      tof: [],
+      hubStatus: [],
+      estopButton: [],
       operationResult: [],
       voiceResponse: [],
       voiceState: [],
@@ -381,6 +386,62 @@ class ROSConnectionManager {
       queue_length: 1
     });
     this.topics.odom.subscribe((msg) => this._emit('odom', msg));
+
+    // 11b. Wheel encoder feedback from the ZLAC8015D (ros2_control
+    // joint_state_broadcaster): measured position (rad) and velocity (rad/s)
+    // of left_joint / right_joint. Positive velocity rolls the wheel forward.
+    this.topics.jointStates = new ROSLIB.Topic({
+      ros: this.ros,
+      name: '/joint_states',
+      messageType: 'sensor_msgs/JointState',
+      compression: 'cbor',
+      throttle_rate: 100,
+      queue_length: 1
+    });
+    this.topics.jointStates.subscribe((msg) => this._emit('jointStates', msg));
+
+    // 11c. Arduino Nano sensor hub (sensor_hub_node): IMU, 4 x ToF,
+    // hardware E-stop button and hub status. All idle without the hub.
+    this.topics.imu = new ROSLIB.Topic({
+      ros: this.ros,
+      name: '/imu/data_raw',
+      messageType: 'sensor_msgs/Imu',
+      compression: 'cbor',
+      throttle_rate: 100,
+      queue_length: 1
+    });
+    this.topics.imu.subscribe((msg) => this._emit('imu', msg));
+    ['front', 'rear', 'left', 'right'].forEach((dir) => {
+      const key = `tof_${dir}`;
+      this.topics[key] = new ROSLIB.Topic({
+        ros: this.ros,
+        name: `/tof/${dir}`,
+        messageType: 'sensor_msgs/Range',
+        throttle_rate: 100,
+        queue_length: 1
+      });
+      this.topics[key].subscribe((msg) => this._emit('tof', { dir, msg }));
+    });
+    this.topics.hubStatus = new ROSLIB.Topic({
+      ros: this.ros,
+      name: '/amr/sensor_hub/status',
+      messageType: 'std_msgs/String',
+      throttle_rate: 500,
+      queue_length: 1
+    });
+    this.topics.hubStatus.subscribe((msg) => {
+      try {
+        this._emit('hubStatus', JSON.parse(msg.data));
+      } catch (e) {
+        console.warn('Failed to parse sensor hub status', e);
+      }
+    });
+    this.topics.estopButton = new ROSLIB.Topic({
+      ros: this.ros,
+      name: '/amr/estop_button',
+      messageType: 'std_msgs/Bool'
+    });
+    this.topics.estopButton.subscribe((msg) => this._emit('estopButton', !!msg.data));
     // 12. Map Operation Result
     this.topics.operationResult = new ROSLIB.Topic({
       ros: this.ros,

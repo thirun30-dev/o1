@@ -17,6 +17,8 @@ export default function MapViewer({
   // Reset (clear) the live SLAM map; button shown only while canResetMap
   onResetMap,
   canResetMap = false,
+  // Sensor hub ToF ranges { front|rear|left|right: { range, max, clear } } or null
+  tofReadings = null,
   // Fixed base_link -> lidar_link URDF transform (see config/robotSpec.js)
   lidarOffsetX = ROBOT_SPEC.lidar.mountForwardM
 }) {
@@ -40,6 +42,7 @@ export default function MapViewer({
   const [showGrid, setShowGrid] = useState(false);
   const [showLocations, setShowLocations] = useState(true);
   const [showGlobalCostmap, setShowGlobalCostmap] = useState(true);
+  const [showTof, setShowTof] = useState(true);
 
   // Robot trajectory trail (history)
   const [trail, setTrail] = useState([]);
@@ -317,7 +320,7 @@ export default function MapViewer({
     // DWB local trajectory/path, when published by the controller server.
     if (localPath?.poses?.length > 1) {
       ctx.save();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#5b8cff';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
       ctx.beginPath();
@@ -334,7 +337,7 @@ export default function MapViewer({
     if (showLocations && locations && locations.length > 0) {
       locations.forEach((loc) => {
         const p = mapToCanvas(loc.x, loc.y, width, height);
-        const color = loc.type === 'charging' ? '#f59e0b' : loc.type === 'loading' ? '#a855f7' : '#38bdf8';
+        const color = loc.type === 'charging' ? '#f59e0b' : loc.type === 'loading' ? '#a855f7' : '#5b8cff';
 
         // Outer glow
         ctx.fillStyle = `${color}33`;
@@ -385,9 +388,9 @@ export default function MapViewer({
     if (activeGoal) {
       const gp = mapToCanvas(activeGoal.x, activeGoal.y, width, height);
       ctx.save();
-      ctx.strokeStyle = '#ea580c';
+      ctx.strokeStyle = '#bf1526';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#ea580c';
+      ctx.shadowColor = '#bf1526';
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(gp.x, gp.y, 12, 0, Math.PI * 2);
@@ -404,7 +407,7 @@ export default function MapViewer({
         const arrowLen = 26;
         const ax = gp.x + arrowLen * Math.cos(-activeGoal.yaw);
         const ay = gp.y + arrowLen * Math.sin(-activeGoal.yaw);
-        ctx.strokeStyle = '#f97316';
+        ctx.strokeStyle = '#e11d2e';
         ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.moveTo(gp.x, gp.y);
@@ -421,14 +424,14 @@ export default function MapViewer({
       const isInitPose = toolMode === 'INITIAL_POSE';
 
       // Target circle
-      ctx.strokeStyle = isInitPose ? '#10b981' : '#ea580c';
+      ctx.strokeStyle = isInitPose ? '#10b981' : '#bf1526';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(startP.x, startP.y, 12, 0, Math.PI * 2);
       ctx.stroke();
 
       // Heading arrow from start to current drag
-      ctx.strokeStyle = isInitPose ? '#34d399' : '#f97316';
+      ctx.strokeStyle = isInitPose ? '#34d399' : '#e11d2e';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(startP.x, startP.y);
@@ -437,7 +440,7 @@ export default function MapViewer({
 
       // Arrow head
       const angle = Math.atan2(currP.y - startP.y, currP.x - startP.x);
-      ctx.fillStyle = isInitPose ? '#34d399' : '#f97316';
+      ctx.fillStyle = isInitPose ? '#34d399' : '#e11d2e';
       ctx.beginPath();
       ctx.moveTo(currP.x, currP.y);
       ctx.lineTo(currP.x - 10 * Math.cos(angle - Math.PI / 6), currP.y - 10 * Math.sin(angle - Math.PI / 6));
@@ -464,7 +467,7 @@ export default function MapViewer({
       // Forward Headlight Illumination Cone (Cyber Orange High-Beam)
       const headlightBeam = 1.4 * camera.scale;
       const headlightGrad = ctx.createRadialGradient(lengthPx / 2, 0, 0, lengthPx / 2 + headlightBeam / 2, 0, headlightBeam);
-      headlightGrad.addColorStop(0, 'rgba(249, 115, 22, 0.35)');
+      headlightGrad.addColorStop(0, 'rgba(225, 29, 46, 0.35)');
       headlightGrad.addColorStop(0.5, 'rgba(234, 88, 12, 0.12)');
       headlightGrad.addColorStop(1, 'rgba(234, 88, 12, 0.0)');
 
@@ -475,15 +478,49 @@ export default function MapViewer({
       ctx.closePath();
       ctx.fill();
 
+      // Sensor hub ToF cones (25 deg) from each body edge, coloured by distance.
+      // Canvas y is inverted, so robot-left (+y) is canvas -y.
+      if (showTof && tofReadings) {
+        const half = (ROBOT_SPEC.tof.fovDeg / 2) * (Math.PI / 180);
+        const mounts = {
+          front: [lengthPx / 2, 0, 0],
+          rear: [-lengthPx / 2, 0, Math.PI],
+          left: [0, -widthPx / 2, -Math.PI / 2],
+          right: [0, widthPx / 2, Math.PI / 2],
+        };
+        Object.entries(mounts).forEach(([dir, [mx, my, ang]]) => {
+          const t = tofReadings[dir];
+          if (!t || t.range == null) return;
+          const r = (t.clear ? t.max : t.range) * camera.scale;
+          const rgb = t.clear ? '34,197,94' : t.range < 0.15 ? '255,59,59' : t.range < 0.4 ? '245,158,11' : '91,140,255';
+          const g = ctx.createRadialGradient(mx, my, 0, mx, my, r);
+          g.addColorStop(0, `rgba(${rgb},${t.clear ? 0.22 : 0.5})`);
+          g.addColorStop(1, `rgba(${rgb},${t.clear ? 0.02 : 0.15})`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(mx, my);
+          ctx.arc(mx, my, r, ang - half, ang + half);
+          ctx.closePath();
+          ctx.fill();
+          if (!t.clear) {
+            ctx.strokeStyle = `rgba(${rgb},0.95)`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(mx, my, r, ang - half, ang + half);
+            ctx.stroke();
+          }
+        });
+      }
+
       // Ambient Chassis Glow
       ctx.shadowColor = 'rgba(234, 88, 12, 0.55)';
       ctx.shadowBlur = 14;
 
       // Main Autonomous Robot Body Chassis (Safety Orange & Carbon Black Bumblebee Style)
       const chassisGrad = ctx.createLinearGradient(-lengthPx / 2, -widthPx / 2, lengthPx / 2, widthPx / 2);
-      chassisGrad.addColorStop(0, '#ff7a1a');
-      chassisGrad.addColorStop(0.5, '#f97316');
-      chassisGrad.addColorStop(1, '#ea580c');
+      chassisGrad.addColorStop(0, '#ff5c69');
+      chassisGrad.addColorStop(0.5, '#e11d2e');
+      chassisGrad.addColorStop(1, '#bf1526');
 
       ctx.fillStyle = chassisGrad;
       ctx.strokeStyle = '#090d16'; // sleek black perimeter
@@ -507,7 +544,7 @@ export default function MapViewer({
       const wheelW = 0.05 * camera.scale;
       const wheelY = (ROBOT_SPEC.drivetrain.wheelSeparationM / 2) * camera.scale;
       ctx.fillStyle = '#111827';
-      ctx.strokeStyle = '#f97316';
+      ctx.strokeStyle = '#e11d2e';
       ctx.lineWidth = 1.5;
       // Left wheel (centered at axle x = 0)
       ctx.fillRect(-wheelL / 2, -wheelY - wheelW / 2, wheelL, wheelW);
@@ -529,7 +566,7 @@ export default function MapViewer({
       ctx.beginPath();
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#f97316';
+      ctx.fillStyle = '#e11d2e';
       ctx.beginPath();
       ctx.arc(0, 0, 2, 0, Math.PI * 2);
       ctx.fill();
@@ -624,7 +661,8 @@ export default function MapViewer({
   }, [
     mapData, robotPose, laserScan, globalPath, localPath, globalCostmap, locations, activeGoal,
     camera, mapToCanvas, canvasToMap, showGrid, showLaser, showTrail,
-    showLocations, showGlobalCostmap, trail, goalDragStart, goalDragCurrent, lidarOffsetX
+    showLocations, showGlobalCostmap, trail, goalDragStart, goalDragCurrent, lidarOffsetX,
+    showTof, tofReadings
   ]);
 
   // Mouse Handlers
@@ -1026,6 +1064,15 @@ export default function MapViewer({
               title="Toggle Nav2 global costmap"
             >
               Costmap
+            </button>
+            <button
+              onClick={() => setShowTof(!showTof)}
+              className={`px-2 py-1 rounded-xl text-[10px] sm:text-[11px] transition-all font-semibold cursor-pointer ${
+                showTof ? 'bg-yellow-300 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
+              }`}
+              title="Toggle sensor hub ToF cones"
+            >
+              ToF
             </button>
             <button
               onClick={() => setShowGrid(!showGrid)}

@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRos } from './hooks/useRos';
+import { useSensorTelemetry } from './hooks/useSensorTelemetry';
 import Header from './components/Header';
 import ScrollingTicker from './components/ScrollingTicker';
 import WaypointScrollBar from './components/WaypointScrollBar';
 import RobotStatus from './components/RobotStatus';
 import SensorStatus from './components/SensorStatus';
+import LiveSensors from './components/LiveSensors';
+import NavStatusBar from './components/NavStatusBar';
+import OptimusHero from './components/OptimusHero';
 import ModeSelector from './components/ModeSelector';
 import MapViewer from './components/MapViewer';
 import LocationManager from './components/LocationManager';
@@ -22,7 +26,8 @@ import CamerasTemplate from './components/templates/CamerasTemplate';
 
 import { 
   Gamepad2, MapPin, Layers, Activity, Sparkles, CheckCircle2, ChevronRight, Cpu,
-  LayoutDashboard, Navigation as NavIcon, Radio, AlertOctagon, ShieldAlert, Terminal, Mic, Camera
+  LayoutDashboard, Navigation as NavIcon, Radio, AlertOctagon, ShieldAlert, Terminal, Mic, Camera,
+  Map as MapIcon, Bot
 } from 'lucide-react';
 
 export default function App() {
@@ -92,12 +97,13 @@ export default function App() {
     connectRos,
     disconnectRos
   } = useRos();
+  const sensorTelemetry = useSensorTelemetry(connected);
 
   // Active top-level view: operator cockpit, missions, or diagnostics.
   const [activeTemplate, setActiveTemplate] = useState('COCKPIT');
 
-  // Cockpit Drawer Tab: 'TELEOP' | 'CAMERA' | 'LOCATIONS' | 'MAPS' | 'DIAGNOSTICS'
-  const [controlTab, setControlTab] = useState('TELEOP');
+  // Map screen tool tab: 'MAPS' | 'LOCATIONS' | 'TELEOP' | 'CAMERA'
+  const [controlTab, setControlTab] = useState('MAPS');
 
   const handleEmergencyStop = () => {
     emergencyStop();
@@ -152,6 +158,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-ambient-pattern text-slate-50 selection:bg-orange-500 selection:text-white">
+      {/* Drifting red / blue light behind the console */}
+      <div className="oc-backdrop" aria-hidden="true" />
+
       {/* 1. Global Navigation Header with Template Switcher */}
       <Header
         connected={connected}
@@ -176,10 +185,12 @@ export default function App() {
         battery={battery}
         navStatus={navStatus}
         connected={connected}
+        telemetry={sensorTelemetry}
         onItemClick={(id) => {
           if (id === 'sensors') setActiveTemplate('DIAGNOSTICS');
-          if (id === 'nav') setControlTab('LOCATIONS');
-          if (id === 'speed') setControlTab('TELEOP');
+          if (id === 'wheels' || id === 'battery') setActiveTemplate('ROBOT');
+          if (id === 'nav') { setActiveTemplate('COCKPIT'); setControlTab('LOCATIONS'); }
+          if (id === 'speed') { setActiveTemplate('COCKPIT'); setControlTab('TELEOP'); }
         }}
       />
 
@@ -204,19 +215,177 @@ export default function App() {
       )}
 
       {/* Main Operational Viewport */}
-      <main className="flex-1 p-3 sm:p-4 md:p-5 flex flex-col gap-3 sm:gap-4 max-w-[1920px] w-full mx-auto overflow-x-hidden pb-24 md:pb-6">
+      <main className="relative z-[1] flex-1 p-3 sm:p-4 md:p-5 flex flex-col gap-3 sm:gap-4 max-w-[1920px] w-full mx-auto overflow-x-hidden pb-24 xl:pb-6">
         {/* TEMPLATE 1: OPERATIONS COCKPIT */}
         {activeTemplate === 'COCKPIT' && (
           <div className="flex flex-col gap-3.5 flex-1">
-            {/* Top Telemetry & Autonomous Mode Command Deck */}
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
-              <div className="xl:col-span-5">
+            {/* Operating picture: mode, Nav2 goal, pose, speed, ToF, battery, HW stop */}
+            <NavStatusBar
+              connected={connected}
+              systemState={systemState}
+              navStatus={navStatus}
+              robotPose={robotPose}
+              velocity={velocity}
+              battery={battery}
+              telemetry={sensorTelemetry}
+              onCancelNavigation={cancelNavigation}
+            />
+
+            {/* Mapping & navigation workspace: map (left) + modes and tools (right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch oc-rise" style={{ '--d': '80ms' }}>
+              <div className="lg:col-span-8 flex flex-col gap-3.5 min-w-0">
+                <div className="flex flex-col h-[62vh] min-h-[420px] lg:h-[calc(100vh-260px)] lg:min-h-[600px]">
+                  <MapViewer
+                    mapData={mapData}
+                    robotPose={robotPose}
+                    laserScan={laserScan}
+                    globalPath={globalPath}
+                    localPath={localPath}
+                    globalCostmap={globalCostmap}
+                    localCostmap={localCostmap}
+                    locations={locations}
+                    tofReadings={connected ? sensorTelemetry.tof : null}
+                    onSendGoal={(x, y, yaw) => sendGoal(x, y, yaw, 'map')}
+                    onSetInitialPose={(x, y, yaw) => setInitialPose(x, y, yaw)}
+                    onResetMap={() => sendCommand({ action: 'reset_mapping' })}
+                    canResetMap={connected && systemState?.state === 'MAPPING'}
+                    onSaveLocationAtPose={(x, y, yaw) => {
+                      const name = prompt(
+                        `Enter Waypoint Name for coordinates (${x.toFixed(2)}, ${y.toFixed(2)}):`,
+                        `Waypoint ${locations.length + 1}`
+                      );
+                      if (name) {
+                        sendLocationCommand({
+                          action: 'save_location',
+                          name,
+                          type: 'shelf',
+                          use_current_pose: false,
+                          x,
+                          y,
+                          yaw,
+                          map: systemState?.active_map || 'warehouse_main'
+                        });
+                      }
+                    }}
+                  />
+                </div>
+
+                {/* Quick waypoints under the map */}
+                <WaypointScrollBar
+                  locations={locations}
+                  robotPose={robotPose}
+                  onNavigateToLocation={handleNavigateToLocation}
+                  onQuickAdd={handleQuickAddPose}
+                />
+              </div>
+
+              {/* Right column: autonomy modes + mapping / navigation tools */}
+              <div className="lg:col-span-4 flex flex-col gap-3.5 min-w-0">
                 <ModeSelector
                   systemState={systemState}
                   onCommand={sendCommand}
                   activeMap={systemState?.active_map}
+                  compact
                 />
+
+                <div className="flex-1 flex flex-col clay-card overflow-hidden min-h-[440px]">
+                  <div className="flex items-center bg-slate-950 border-b border-slate-800 p-1.5 gap-1.5 overflow-x-auto no-scrollbar" role="tablist">
+                    {[
+                      { id: 'MAPS', label: 'MAPS', icon: Layers },
+                      { id: 'LOCATIONS', label: `POIS (${locations.length})`, icon: MapPin },
+                      { id: 'TELEOP', label: 'DRIVE', icon: Gamepad2 },
+                      { id: 'CAMERA', label: 'CAMERA', icon: Camera },
+                    ].map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        role="tab"
+                        aria-selected={controlTab === id}
+                        onClick={() => setControlTab(id)}
+                        className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                          controlTab === id
+                            ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex-1 p-3.5 overflow-y-auto smooth-scroll">
+                    {controlTab === 'MAPS' && (
+                      <MapManager
+                        maps={maps}
+                        activeMap={systemState?.active_map}
+                        onSaveMap={handleSaveMap}
+                        onSerializePoseGraph={serializePoseGraph}
+                        onResumeMapping={resumeMapping}
+                        onLoadMap={handleLoadMap}
+                        operationResult={operationResult}
+                      />
+                    )}
+
+                    {controlTab === 'LOCATIONS' && (
+                      <LocationManager
+                        locations={locations}
+                        robotPose={robotPose}
+                        activeMap={systemState?.active_map}
+                        onSaveLocation={handleSaveLocation}
+                        onDeleteLocation={handleDeleteLocation}
+                        onNavigateToLocation={handleNavigateToLocation}
+                        onClearAllLocations={handleClearAllLocations}
+                      />
+                    )}
+
+                    {controlTab === 'TELEOP' && (
+                      <Teleop
+                        connected={connected}
+                        isEmergencyStop={systemState?.is_emergency_stop}
+                        onSendVelocity={sendVelocity}
+                        joystickStatus={joystickStatus}
+                        onSetExternalJoystick={setExternalJoystick}
+                        velocity={velocity}
+                        battery={battery}
+                        laserScan={laserScan}
+                        robotPose={robotPose}
+                      />
+                    )}
+
+                    {controlTab === 'CAMERA' && (
+                      <CameraView connected={connected} />
+                    )}
+                  </div>
+                </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ROBOT & SENSORS: 3D robot, live sensor readings, telemetry, health */}
+        {activeTemplate === 'ROBOT' && (
+          <div className="flex flex-col gap-3.5 flex-1">
+            <OptimusHero
+              connected={connected}
+              systemState={systemState}
+              robotPose={robotPose}
+              velocity={velocity}
+              laserScan={laserScan}
+              telemetry={sensorTelemetry}
+              battery={battery}
+            />
+
+            <div className="oc-rise" style={{ '--d': '80ms' }}>
+              <LiveSensors
+                connected={connected}
+                laserScan={laserScan}
+                velocity={velocity}
+                battery={battery}
+                telemetry={sensorTelemetry}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 oc-rise" style={{ '--d': '160ms' }}>
               <div className="xl:col-span-7">
                 <RobotStatus
                   robotPose={robotPose}
@@ -225,173 +394,14 @@ export default function App() {
                   navStatus={navStatus}
                 />
               </div>
-            </div>
-
-            {/* Quick Waypoint Horizontal Scrollbar */}
-            <WaypointScrollBar
-              locations={locations}
-              robotPose={robotPose}
-              onNavigateToLocation={handleNavigateToLocation}
-              onQuickAdd={handleQuickAddPose}
-            />
-
-            {/* Central Cockpit Workspace: Interactive Map (8 cols) + Multi-Tab Panel (4 cols) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch min-h-0 lg:min-h-[580px]">
-              {/* Main 2D Map & LiDAR Radar */}
-              <div className="lg:col-span-8 flex flex-col h-full min-h-[400px] sm:min-h-[500px]">
-                <MapViewer
-                  mapData={mapData}
-                  robotPose={robotPose}
-                  laserScan={laserScan}
-                  globalPath={globalPath}
-                  localPath={localPath}
-                  globalCostmap={globalCostmap}
-                  localCostmap={localCostmap}
-                  locations={locations}
-                  onSendGoal={(x, y, yaw) => sendGoal(x, y, yaw, 'map')}
-                  onSetInitialPose={(x, y, yaw) => setInitialPose(x, y, yaw)}
-                  onResetMap={() => sendCommand({ action: 'reset_mapping' })}
-                  canResetMap={connected && systemState?.state === 'MAPPING'}
-                  onSaveLocationAtPose={(x, y, yaw) => {
-                    const name = prompt(
-                      `Enter Waypoint Name for coordinates (${x.toFixed(2)}, ${y.toFixed(2)}):`,
-                      `Waypoint ${locations.length + 1}`
-                    );
-                    if (name) {
-                      sendLocationCommand({
-                        action: 'save_location',
-                        name,
-                        type: 'shelf',
-                        use_current_pose: false,
-                        x,
-                        y,
-                        yaw,
-                        map: systemState?.active_map || 'warehouse_main'
-                      });
-                    }
-                  }}
+              <div className="xl:col-span-5 clay-card p-3.5">
+                <SensorStatus
+                  systemHealth={systemHealth}
+                  systemState={systemState}
+                  battery={battery}
+                  connected={connected}
+                  velocity={velocity}
                 />
-              </div>
-
-              {/* Integrated Multi-Tab Mission Control Panel (4 cols) */}
-              <div className="lg:col-span-4 flex flex-col clay-card overflow-hidden min-h-[440px] sm:min-h-[520px]">
-                {/* Control Panel Tab Navigation */}
-                <div className="flex items-center bg-slate-950 border-b border-slate-800 p-1.5 gap-1.5 overflow-x-auto no-scrollbar">
-                  <button
-                    onClick={() => setControlTab('TELEOP')}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      controlTab === 'TELEOP'
-                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
-                    <span>DRIVE</span>
-                  </button>
-
-                  <button
-                    onClick={() => setControlTab('CAMERA')}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      controlTab === 'CAMERA'
-                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <Camera className="w-3.5 h-3.5 shrink-0" />
-                    <span>CAMERA</span>
-                  </button>
-
-                  <button
-                    onClick={() => setControlTab('LOCATIONS')}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      controlTab === 'LOCATIONS'
-                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <MapPin className="w-3.5 h-3.5 shrink-0" />
-                    <span>POIS ({locations.length})</span>
-                  </button>
-
-                  <button
-                    onClick={() => setControlTab('MAPS')}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      controlTab === 'MAPS'
-                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5 shrink-0" />
-                    <span>MAPS</span>
-                  </button>
-
-                  <button
-                    onClick={() => setControlTab('DIAGNOSTICS')}
-                    className={`flex-1 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-mono font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
-                      controlTab === 'DIAGNOSTICS'
-                        ? 'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-xs font-black'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
-                    }`}
-                  >
-                    <Activity className="w-3.5 h-3.5 shrink-0" />
-                    <span>HEALTH</span>
-                  </button>
-                </div>
-
-                {/* Tab Viewport */}
-                <div className="flex-1 p-3.5 overflow-y-auto smooth-scroll">
-                  {controlTab === 'TELEOP' && (
-                    <Teleop
-                      connected={connected}
-                      isEmergencyStop={systemState?.is_emergency_stop}
-                      onSendVelocity={sendVelocity}
-                      joystickStatus={joystickStatus}
-                      onSetExternalJoystick={setExternalJoystick}
-                      velocity={velocity}
-                      battery={battery}
-                      laserScan={laserScan}
-                      robotPose={robotPose}
-                    />
-                  )}
-
-                  {controlTab === 'CAMERA' && (
-                    <CameraView connected={connected} />
-                  )}
-
-                  {controlTab === 'LOCATIONS' && (
-                    <LocationManager
-                      locations={locations}
-                      robotPose={robotPose}
-                      activeMap={systemState?.active_map}
-                      onSaveLocation={handleSaveLocation}
-                      onDeleteLocation={handleDeleteLocation}
-                      onNavigateToLocation={handleNavigateToLocation}
-                      onClearAllLocations={handleClearAllLocations}
-                    />
-                  )}
-
-                  {controlTab === 'MAPS' && (
-                    <MapManager
-                      maps={maps}
-                      activeMap={systemState?.active_map}
-                      onSaveMap={handleSaveMap}
-                      onSerializePoseGraph={serializePoseGraph}
-                      onResumeMapping={resumeMapping}
-                      onLoadMap={handleLoadMap}
-                      operationResult={operationResult}
-                    />
-                  )}
-
-                  {controlTab === 'DIAGNOSTICS' && (
-                    <SensorStatus
-                      systemHealth={systemHealth}
-                      systemState={systemState}
-                      battery={battery}
-                      connected={connected}
-                      velocity={velocity}
-                    />
-                  )}
-                </div>
               </div>
             </div>
           </div>
@@ -452,6 +462,7 @@ export default function App() {
             systemHealth={systemHealth}
             systemState={systemState}
             connected={connected}
+            telemetry={sensorTelemetry}
           />
         )}
 
@@ -471,20 +482,26 @@ export default function App() {
       </main>
 
       {/* Mobile Fixed Bottom Navigation Bar (Glassmorphic) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 z-50 px-2 py-2 flex items-center justify-around shadow-2xl text-xs font-mono">
-        <button
-          onClick={() => setActiveTemplate('COCKPIT')}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
-            activeTemplate === 'COCKPIT' ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          <LayoutDashboard className="w-4 h-4" />
-          <span className="text-[10px]">Cockpit</span>
-        </button>
+      <nav className="xl:hidden fixed bottom-0 inset-x-0 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 z-50 px-2 py-2 flex items-center justify-between shadow-2xl text-xs font-mono">
+        {[
+          { id: 'COCKPIT', label: 'Map', icon: MapIcon },
+          { id: 'ROBOT', label: 'Robot', icon: Bot },
+        ].map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setActiveTemplate(id)}
+            className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
+              activeTemplate === id ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            <span className="text-[10px]">{label}</span>
+          </button>
+        ))}
 
         <button
           onClick={() => setActiveTemplate('DISPATCHER')}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
+          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
             activeTemplate === 'DISPATCHER' ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -494,7 +511,7 @@ export default function App() {
 
         <button
           onClick={() => setActiveTemplate('CAMERAS')}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
+          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
             activeTemplate === 'CAMERAS' ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -504,7 +521,7 @@ export default function App() {
 
         <button
           onClick={() => setActiveTemplate('ANALYTICS')}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
+          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
             activeTemplate === 'ANALYTICS' ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
           }`}
         >
@@ -514,7 +531,7 @@ export default function App() {
 
         <button
           onClick={() => openVoice(true)}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
+          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
             showVoice ? 'text-orange-400 font-extrabold bg-slate-900 border border-orange-500/40 shadow-xs' : 'text-slate-400 hover:text-white'
           }`}
           aria-label="Voice command"
@@ -526,7 +543,7 @@ export default function App() {
         {/* Mobile Quick E-STOP Button */}
         <button
           onClick={systemState?.is_emergency_stop ? handleResetEmergencyStop : handleEmergencyStop}
-          className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-xl transition-all cursor-pointer ${
+          className={`flex flex-col items-center gap-0.5 py-1 px-2 rounded-xl transition-all cursor-pointer ${
             systemState?.is_emergency_stop
               ? 'bg-emerald-600 text-white animate-pulse shadow-sm'
               : 'bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-500 hover:to-red-600 shadow-sm active:scale-95 border border-red-500/40'

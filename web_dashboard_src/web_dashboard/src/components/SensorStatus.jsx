@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Activity, CheckCircle2, AlertTriangle, XCircle, Radio, Disc, Boxes,
-  Compass, Layers, Map, Navigation, Camera, ScanLine
+  Compass, Layers, Map, Navigation, Camera, ScanLine, Cpu, Scan, Move3d, OctagonX
 } from 'lucide-react';
 import { batteryView } from '../utils/battery';
 
@@ -33,6 +33,10 @@ export default function SensorStatus({
   const nodes = [
     { key: 'lidar', label: 'RPLiDAR A1M8', topic: '/scan', category: 'HARDWARE', icon: Radio, detail: '360° • top of body, front end' },
     { key: 'controller', label: 'ZLAC8015D Drive', topic: '/joint_states', category: 'HARDWARE', icon: Boxes, detail: 'RS485 Modbus RTU • 2 × ZLLG50ASM200 hub motors' },
+    { key: 'sensor_hub', label: 'Sensor Hub', topic: '/amr/sensor_hub/status', category: 'HARDWARE', icon: Cpu, detail: 'Arduino Nano • USB serial' },
+    { key: 'tof', label: 'ToF Ring', topic: '/tof/*', category: 'HARDWARE', icon: Scan, detail: '4 × VL53L0X • front, rear, left, right' },
+    { key: 'imu', label: 'IMU', topic: '/imu/data_raw', category: 'HARDWARE', icon: Move3d, detail: 'MPU9250 • accel, gyro, magnetometer' },
+    { key: 'estop_button', label: 'E-stop Button', topic: '/amr/estop_button', category: 'HARDWARE', icon: OctagonX, detail: 'Hardware stop, read by the sensor hub' },
     { key: 'camera', label: 'Obstacle Camera', topic: '/camera/scan', category: 'HARDWARE', icon: Camera, detail: 'Laptop webcam / Pi camera • low obstacles' },
     { key: 'depth_camera', label: 'Depth Camera', topic: '/depth_camera/obstacles', category: 'HARDWARE', icon: ScanLine, detail: 'RealSense / Orbbec • obstacles & drop-offs' },
     { key: 'odometry', label: 'Wheel Odometry', topic: '/odom', category: 'HARDWARE', icon: Disc, detail: 'optimus_drivetrain_node' },
@@ -93,11 +97,11 @@ export default function SensorStatus({
             </span>
           </div>
 
-          <div className="bg-slate-800/40 p-2 rounded-xl border border-slate-800/80" title="No battery monitor fitted yet - simulated value">
-            <span className="text-slate-400 block text-[9px]">BATTERY (SIM)</span>
+          <div className="bg-slate-800/40 p-2 rounded-xl border border-slate-800/80" title={bat.measured ? 'Measured by the sensor hub' : 'Sensor hub not connected - simulated value'}>
+            <span className="text-slate-400 block text-[9px]">BATTERY {bat.measured ? '' : '(SIM)'}</span>
             <span className="font-extrabold text-slate-50 text-xs">{bat.voltText} V</span>
             <span className="block text-[8px] font-bold text-slate-400">
-              ● {bat.pct === null ? 'NO DATA' : `${bat.pct}% • NO SENSOR`}
+              ● {bat.pct === null ? 'NO DATA' : `${bat.pct}% • ${bat.measured ? 'MEASURED' : 'NO SENSOR'}`}
             </span>
           </div>
         </div>

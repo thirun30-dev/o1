@@ -10,6 +10,7 @@ export default function ScrollingTicker({
   battery,
   navStatus,
   connected,
+  telemetry,
   onItemClick
 }) {
   const [isPaused, setIsPaused] = useState(false);
@@ -68,7 +69,7 @@ export default function ScrollingTicker({
       color: 'text-orange-400',
       label: 'POWER',
       value: `${batPct}% (${batVolt}V)`,
-      badge: `${bat.level} • SIM`,
+      badge: `${bat.level} • ${bat.measured ? 'MEASURED' : 'SIM'}`,
       badgeColor: bat.level === 'CRITICAL' ? 'bg-red-950/80 text-red-300 border-red-800' : 'bg-orange-950/80 text-orange-300 border-orange-800'
     },
     {
@@ -85,9 +86,22 @@ export default function ScrollingTicker({
       icon: Radio,
       color: 'text-red-400',
       label: 'LIDAR',
-      value: `${ROBOT_SPEC.lidar.model} (~${ROBOT_SPEC.lidar.nominalRateHz} Hz)`,
+      value: telemetry?.streams?.scan?.live
+        ? `${ROBOT_SPEC.lidar.model} (${telemetry.streams.scan.hz.toFixed(1)} Hz rx)`
+        : `${ROBOT_SPEC.lidar.model} (${connected ? 'no scan' : `~${ROBOT_SPEC.lidar.nominalRateHz} Hz nominal`})`,
       badge: `${ROBOT_SPEC.lidar.fovDeg}° FOV`,
       badgeColor: 'bg-slate-800 text-slate-300 border-slate-700'
+    },
+    {
+      id: 'wheels',
+      icon: Gauge,
+      color: 'text-sky-400',
+      label: 'WHEELS',
+      value: telemetry?.wheels
+        ? `L ${Math.round(telemetry.wheels.leftRpm ?? 0)} / R ${Math.round(telemetry.wheels.rightRpm ?? 0)} RPM`
+        : 'NO ENCODER DATA',
+      badge: `${(telemetry?.travelM ?? 0).toFixed(1)} m TRAVEL`,
+      badgeColor: 'bg-sky-950/80 text-sky-300 border-sky-800'
     },
     {
       id: 'drive',

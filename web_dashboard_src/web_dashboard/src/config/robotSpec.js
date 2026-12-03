@@ -33,7 +33,7 @@ export const ROBOT_SPEC = Object.freeze({
     maxAngularRadps: 1.0,
     maxReverseMps: 0.2,            // Nav2 velocity smoother
     cmdVelTimeoutS: 0.5,           // wheels stop if /cmd_vel goes quiet
-    controlRateHz: 50,
+    controlRateHz: 25,             // controller_manager update_rate / control_frequency
   },
 
   motor: {
@@ -89,9 +89,33 @@ export const ROBOT_SPEC = Object.freeze({
     nominalV: 25.6,
     capacityAh: 15,
     bmsCurrentA: 20,
-    // No battery monitor is connected yet: /amr/battery_state is simulated
-    // by amr_system_manager (see utils/battery.js).
-    batteryTelemetry: 'simulated',
+    chemistry: 'LiFePO4 8S',
+    // Pack voltage is measured by the sensor hub (270k/10k divider on A0);
+    // amr_system_manager simulates it while the hub is not connected.
+    batteryTelemetry: 'sensor hub (simulated without it)',
+  },
+
+  sensorHub: {
+    // optimus_ws/firmware/optimus_sensor_hub + optimus_bot/scripts/sensor_hub_node.py
+    mcu: 'Arduino Nano (ATmega328P)',
+    link: 'USB serial 115200 baud',
+    imuRateHz: 50,
+    tofRateHz: 20,
+  },
+
+  imu: {
+    model: 'MPU9250',
+    gyroRangeDps: 500,
+    accelRangeG: 4,
+    magnetometer: 'AK8963',
+  },
+
+  tof: {
+    model: 'VL53L0X',
+    count: 4,
+    directions: ['front', 'rear', 'left', 'right'],
+    fovDeg: 25,
+    maxRangeM: 1.2,                // sensor_hub.yaml tof_max_range
   },
 
   software: {
@@ -107,6 +131,7 @@ export const ROBOT_NODES = Object.freeze([
   { name: '/rplidar_node', role: 'RPLIDAR A1M8 driver', topic: '/scan_raw', group: 'CORE' },
   { name: '/front_scan_filter', role: 'Scan FOV crop + ray cap', topic: '/scan', group: 'CORE' },
   { name: '/amr_system_manager', role: 'Modes, health, e-stop', topic: '/amr/system_state', group: 'CORE' },
+  { name: '/optimus_sensor_hub', role: 'Nano: 4 × VL53L0X, MPU9250, E-stop, battery', topic: '/tof/* /imu/data_raw', group: 'OPTIONAL' },
   { name: '/amr_location_manager', role: 'Saved locations + goals', topic: '/amr/navigation_status', group: 'CORE' },
   { name: '/rosbridge_websocket', role: 'Dashboard WebSocket bridge', topic: ':9090', group: 'CORE' },
   { name: '/slam_toolbox', role: 'SLAM mapping', topic: '/map', group: 'MAPPING' },

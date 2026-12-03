@@ -1,6 +1,7 @@
 // Battery helpers for /amr/battery_state. Missing values (null/NaN) are
-// shown as "--". The robot has no battery monitor yet, so the system
-// manager currently publishes a simulated battery.
+// shown as "--". The system manager forwards the real pack voltage from the
+// Arduino sensor hub (location 'sensor_hub') and falls back to a simulated
+// battery (location 'simulated') when the hub is not connected.
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -18,5 +19,8 @@ export function batteryView(battery) {
     current: currKnown ? battery.current : null,
     currentText: currKnown ? battery.current.toFixed(1) : '--',
     level: pct === null ? 'UNKNOWN' : pct <= 10 ? 'CRITICAL' : pct <= 25 ? 'LOW' : 'NOMINAL',
+    // Measured only when the sensor hub supplies it; anything else is simulated.
+    measured: battery?.location === 'sensor_hub',
+    sourceText: battery?.location === 'sensor_hub' ? 'measured' : 'simulated',
   };
 }

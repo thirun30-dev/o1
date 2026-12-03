@@ -53,17 +53,19 @@ connects with `wss://` and rosbridge must run with TLS:
 
 | Page | What it shows |
 |---|---|
-| **Cockpit** | Autonomy modes (READY / MAPPING / AMCL / NAV2), pose and velocity, map with scan, costmap, path and saved locations, and a tabbed panel: **Drive** (joystick, D-pad, WASD), **Camera** (live front / obstacle / depth camera view, see [CAMERA.md](CAMERA.md)), **POIs**, **Maps**, **Health** |
+| **Map & Nav** (main screen) | Status bar (mode, Nav2 goal with **Cancel**, pose, speed, closest ToF reading, battery, hardware stop button), a large map with scan, costmap, path, saved locations and the sensor hub ToF cones (**ToF** layer toggle), quick waypoints, the autonomy modes (READY / MAPPING / AMCL / NAV2) and a tabbed panel: **Maps**, **POIs**, **Drive** (joystick, D-pad, WASD), **Camera** (see [CAMERA.md](CAMERA.md)) |
+| **Robot & Sensors** | Interactive 3D model of Optimus (live wheel speed, LiDAR points, ToF beams; click a part for its data), live sensor readings (LiDAR, wheel encoders, odometry, ToF ring, IMU, data stream rates), telemetry and the component health list (incl. sensor hub, IMU, ToF, E-stop button) |
 | **POI Dispatcher** | Build a route of saved locations with dwell times; run once or in a loop |
 | **Diagnostics** | Robot specification (motors, RS485, LiDAR, drivetrain), live 360° LiDAR clearance by sector, wheel RPM from odometry, the live ROS graph (which robot nodes are running) and a **self-test** |
 | **System Logs** | Session statistics (distance, goals, peak speed, e-stops) and a live event log of mode changes, goals, e-stops and health changes |
 
 Header: connection status and settings, **VOICE** (Ctrl + ,), **SOP GUIDE**
 (step-by-step operating procedure), mode badge and **E-STOP**. On phones the
-bottom bar holds Cockpit, Dispatch, Logs, Voice and E-STOP.
+bottom bar holds Map, Robot, Dispatch, Cameras, Logs, Voice and E-STOP.
 
 All numbers come from the robot. Values the robot cannot measure are labelled:
-the battery is **simulated** until a battery monitor is fitted, and motor
+the battery is **simulated** unless the sensor hub is connected (then it is
+measured, see [SENSOR_HUB.md](hardware/SENSOR_HUB.md)), and motor
 current/temperature are not shown because the driver does not report them.
 
 ---

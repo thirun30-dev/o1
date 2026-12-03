@@ -215,8 +215,8 @@ export default function AnalyticsTemplate({
         <div className={tile}>
           <div className={label}>BATTERY ({ROBOT_SPEC.power.nominalV} V)</div>
           <div className="text-xl font-black text-orange-400">{bat.pctText} <span className={unit}>%</span></div>
-          <div className="text-[10px] text-amber-400 font-bold" title="No battery monitor is connected; amr_system_manager publishes a simulated value">
-            Simulated • no battery monitor
+          <div className={`text-[10px] font-bold ${bat.measured ? 'text-emerald-400' : 'text-amber-400'}`} title={bat.measured ? 'Pack voltage measured by the sensor hub' : 'Sensor hub not connected; amr_system_manager publishes a simulated value'}>
+            {bat.measured ? `Measured • ${bat.voltText} V` : 'Simulated • no sensor hub'}
           </div>
         </div>
         <div className={tile}>
