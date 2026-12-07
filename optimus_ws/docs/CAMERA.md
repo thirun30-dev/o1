@@ -159,3 +159,23 @@ rate and quality are the node's `max_width`, `fps` and `jpeg_quality`
 parameters. Feeds whose camera is not running are greyed out, and the panel
 shows which launch argument starts them. The panel also has Pause, Snapshot
 (saves a JPEG) and Full screen buttons.
+
+## Hospital equipment detection (YOLOv8)
+
+Runs the model trained in `~/hospital_yolov8` (wheelchair, stretcher, walker,
+crutches, medical trolley, IV stand, hospital bed, oxygen cylinder).
+
+```bash
+ros2 launch optimus_bot vision.launch.py                    # USB camera only, no motors
+ros2 launch optimus_bot vision.launch.py camera:=laptop     # built-in webcam
+ros2 launch optimus_bot bringup.launch.py camera:=usb detector:=hospital   # whole robot
+```
+
+Then open the dashboard (`npm run dev` in `web_dashboard_src/web_dashboard`)
+and pick the **Hospital** feed under CAMERA. Boxes are drawn on the image and
+the classes in view are listed under it.
+
+`camera:=usb` takes the first plug-in USB camera and skips the built-in one.
+The model path, confidence and rate are in `config/camera.yaml`
+(`hospital_detector`). Detections are published on
+`/camera/hospital_detections`; Nav2 does not use them.

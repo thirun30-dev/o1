@@ -113,6 +113,13 @@ export default function App() {
     resetEmergencyStop();
   };
 
+  // E-STOP drawn on the camera views.
+  const estopProps = {
+    systemState,
+    onStop: handleEmergencyStop,
+    onReset: handleResetEmergencyStop,
+  };
+
   const handleSaveMap = (name) => {
     saveMap(name);
   };
@@ -353,7 +360,7 @@ export default function App() {
                     )}
 
                     {controlTab === 'CAMERA' && (
-                      <CameraView connected={connected} />
+                      <CameraView connected={connected} estop={estopProps} />
                     )}
                   </div>
                 </div>
@@ -448,6 +455,7 @@ export default function App() {
             connected={connected}
             velocity={velocity}
             navStatus={navStatus}
+            estop={estopProps}
           />
         )}
 

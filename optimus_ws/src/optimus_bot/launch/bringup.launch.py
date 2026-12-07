@@ -37,7 +37,8 @@ def _camera_stream(context):
     """
     if LaunchConfiguration('use_rosbridge').perform(context).lower() != 'true':
         return []
-    feeds = ['front=/camera/image_raw', 'obstacles=/camera/obstacle_debug']
+    feeds = ['front=/camera/image_raw', 'obstacles=/camera/obstacle_debug',
+             'hospital=/camera/hospital_debug']
     depth_profile = LaunchConfiguration('depth_camera').perform(context).strip()
     if depth_profile not in ('', 'none', 'false', 'off'):
         try:
@@ -153,7 +154,13 @@ def generate_launch_description():
         'camera',
         default_value='laptop',
         description=('Obstacle camera profile from config/camera.yaml: laptop (robot '
-                     'laptop webcam), picam (Raspberry Pi camera) or none')
+                     'laptop webcam), usb (external USB camera), picam (Raspberry Pi '
+                     'camera) or none')
+    )
+    detector_arg = DeclareLaunchArgument(
+        'detector',
+        default_value='none',
+        description='Object detector on the camera: hospital (YOLOv8) or none'
     )
 
     sensor_hub_arg = DeclareLaunchArgument(
@@ -161,6 +168,12 @@ def generate_launch_description():
         default_value='true',
         description=('Start the Arduino Nano sensor hub bridge (ToF, IMU, E-stop button, '
                      'battery). Harmless when the Nano is unplugged: it keeps retrying')
+    )
+    imu_fusion_arg = DeclareLaunchArgument(
+        'imu_fusion',
+        default_value='false',
+        description=('Fuse the sensor hub MPU9250 gyro with wheel odometry '
+                     '(robot_localization, config/ekf.yaml). Real robot only')
     )
     sensor_hub_port_arg = DeclareLaunchArgument(
         'sensor_hub_port',
@@ -198,7 +211,9 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(pkg_optimus, 'launch', 'real_robot.launch.py')),
-                launch_arguments={'use_sim_time': use_sim_time}.items()
+                launch_arguments={
+                    'use_sim_time': use_sim_time,
+                    'imu_fusion': LaunchConfiguration('imu_fusion')}.items()
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
@@ -208,7 +223,9 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(pkg_optimus, 'launch', 'camera.launch.py')),
-                launch_arguments={'camera': LaunchConfiguration('camera')}.items()
+                launch_arguments={
+                    'camera': LaunchConfiguration('camera'),
+                    'detector': LaunchConfiguration('detector')}.items()
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(PathJoinSubstitution(
@@ -318,10 +335,12 @@ def generate_launch_description():
         base_frame_arg,
         lidar_frame_arg,
         camera_arg,
+        detector_arg,
         depth_camera_arg,
         use_joystick_arg,
         sensor_hub_arg,
         sensor_hub_port_arg,
+        imu_fusion_arg,
         sim_launch,
         real_robot_launch,
         rosbridge_launch,

@@ -4,6 +4,7 @@
 # camera.launch.py (`camera:=none` disables the camera):
 #
 #   laptop - the robot laptop's built-in webcam (OpenCV / V4L2). Use this now.
+#   usb    - external USB camera (the built-in webcam is skipped).
 #   picam  - Raspberry Pi camera module through libcamera (camera_ros).
 #
 # Both publish /camera/image_raw + /camera/camera_info. camera_obstacle_node
@@ -40,6 +41,21 @@ profiles:
       pitch_deg: 20.0           # tilt the lid forward so the floor is visible
       yaw_deg: 0.0
 
+  usb:
+    driver: opencv
+    device: usb                 # first external USB camera; or a /dev/videoN
+    width: 640
+    height: 480
+    fps: 15
+    hfov_deg: 60.0              # adjust for your camera
+    rotate_180: false
+    mount:
+      x: 0.30                   # ESTIMATE - MEASURE your mount
+      y: 0.0
+      z_above_floor: 0.60       # ESTIMATE
+      pitch_deg: 20.0           # ESTIMATE
+      yaw_deg: 0.0
+
   picam:
     driver: libcamera
     camera_index: 0
@@ -53,6 +69,14 @@ profiles:
       z_above_floor: 0.25       # ESTIMATE
       pitch_deg: 25.0
       yaw_deg: 0.0
+
+# Hospital equipment detector (detector:=hospital, hospital_detector_node).
+hospital_detector:
+  python: ~/hospital_yolov8/.venv/bin/python    # has ultralytics + torch
+  weights: ~/hospital_yolov8/runs/hospital/hospital_yolov8n/weights/best.pt
+  confidence: 0.35
+  imgsz: 640
+  max_rate_hz: 5.0
 
 # Shared detector parameters (camera_obstacle_node).
 camera_obstacle_node:

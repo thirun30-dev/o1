@@ -1,0 +1,30 @@
+# Wheel odometry + MPU9250 gyro fusion (robot_localization), used only with
+# imu_fusion:=true. The EKF then publishes TF odom -> base_link instead of
+# optimus_drivetrain_node. See docs/hardware/SENSOR_HUB.md.
+#
+# The gyro dominates the turn rate because its variance (sensor_hub.yaml,
+# gyro_variance) is far smaller than the wheels' (set in the drivetrain node).
+# If the hub is unplugged, the wheels carry on alone.
+ekf_filter_node:
+  ros__parameters:
+    frequency: 30.0
+    two_d_mode: true
+    publish_tf: true
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # Order: x y z, roll pitch yaw, vx vy vz, vroll vpitch vyaw, ax ay az
+    odom0: /odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  true,  false,
+                   false, false, true,
+                   false, false, false]
+
+    imu0: /imu/data_raw
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]

@@ -43,6 +43,7 @@ from std_msgs.msg import String
 DEFAULT_FEEDS = [
     'front=/camera/image_raw',
     'obstacles=/camera/obstacle_debug',
+    'hospital=/camera/hospital_debug',
     'depth_color=/depth_camera/color/image_raw',
     'depth=/depth_camera/depth/image_rect_raw',
 ]

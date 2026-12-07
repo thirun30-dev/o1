@@ -137,7 +137,26 @@ On the dashboard:
 | `/tof/*` | Nav2 `tof_layer` in the local and global costmaps. A reading of `max_range` means no target and clears the cone. |
 | `/amr/estop_button` | `amr_system_manager` enters EMERGENCY_STOP when the button is pressed, so the robot does not resume a goal on its own when power returns. Clear it from the dashboard as usual. |
 | `/amr/sensor_hub/battery` | Republished by `amr_system_manager` on `/amr/battery_state` (`location: sensor_hub`). It falls back to the simulated battery if the hub goes quiet for 5 s. |
-| `/imu/data_raw`, `/imu/mag` | Published for the dashboard and for future sensor fusion. Odometry still comes from the wheels only; fusing the IMU (for example `robot_localization`) is a separate step that needs a test drive. |
+| `/imu/data_raw` | Dashboard. With `imu_fusion:=true`, also fused into odometry (below). |
+| `/imu/mag` | Dashboard only. |
+
+## IMU fusion (optional)
+
+```bash
+ros2 launch optimus_bot bringup.launch.py imu_fusion:=true   # default: false
+```
+
+`robot_localization` (`config/ekf.yaml`) combines wheel speed with the gyro
+turn rate and publishes TF `odom -> base_link` in place of the drivetrain node.
+`/odom` stays wheel-only; the fused result is `/odometry/filtered`.
+
+Before turning it on for navigation:
+
+1. Check the IMU orientation (checklist below). A wrong sign makes the heading
+   turn the wrong way.
+2. Turn the robot 360 degrees on the spot and compare
+   `ros2 run tf2_ros tf2_echo odom base_link` with the real heading, with and
+   without fusion. Keep whichever is closer.
 
 ## Calibration checklist
 

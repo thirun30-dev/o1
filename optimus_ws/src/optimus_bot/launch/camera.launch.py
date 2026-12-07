@@ -16,8 +16,10 @@
 Camera driver + camera obstacle detector.
 
     ros2 launch optimus_bot camera.launch.py                 # laptop webcam
+    ros2 launch optimus_bot camera.launch.py camera:=usb     # external USB camera
     ros2 launch optimus_bot camera.launch.py camera:=picam   # Raspberry Pi camera
     ros2 launch optimus_bot camera.launch.py camera:=none    # no camera
+    ros2 launch optimus_bot camera.launch.py detector:=hospital  # + YOLOv8
 
 config/camera.yaml is the single source of truth for the profile (driver,
 resolution, field of view) and the camera mount. The mount is published here
@@ -136,6 +138,30 @@ def _camera(context):
             },
         ],
     ))
+    detector = LaunchConfiguration('detector').perform(context).strip()
+    if detector == 'hospital':
+        det = cfg['hospital_detector']
+        # ultralytics lives in its own venv, so run the node with that Python.
+        python = os.path.expanduser(det['python'])
+        if not os.path.isfile(python):
+            raise RuntimeError(
+                f'detector:=hospital: no Python at {python} (config/camera.yaml)')
+        actions.append(Node(
+            package='optimus_bot',
+            executable='hospital_detector_node.py',
+            name='hospital_detector',
+            output='screen',
+            prefix=python,
+            parameters=[{
+                'weights': os.path.expanduser(det['weights']),
+                'confidence': float(det['confidence']),
+                'imgsz': int(det['imgsz']),
+                'max_rate_hz': float(det['max_rate_hz']),
+                'rotate_180': rotate_180,
+            }],
+        ))
+    elif detector not in ('', 'none', 'false', 'off'):
+        raise RuntimeError(f"Unknown detector '{detector}' (use hospital or none)")
     return actions
 
 
@@ -143,6 +169,9 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'camera', default_value='laptop',
-            description='Camera profile from config/camera.yaml: laptop, picam or none'),
+            description='Camera profile from config/camera.yaml: laptop, usb, picam or none'),
+        DeclareLaunchArgument(
+            'detector', default_value='none',
+            description='Object detector: hospital (YOLOv8) or none'),
         OpaqueFunction(function=_camera),
     ])

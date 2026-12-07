@@ -11,12 +11,13 @@ import rosConnection from '../ros/rosConnection';
 export const FEED_INFO = {
   front: { label: 'Front', title: 'Front camera (laptop webcam / Pi camera)' },
   obstacles: { label: 'Obstacles', title: 'Camera obstacle detection: red = not floor, green = obstacle base' },
+  hospital: { label: 'Hospital', title: 'Hospital equipment detection (YOLOv8) on the front camera' },
   depth_color: { label: 'Depth RGB', title: 'Depth camera colour image' },
   depth: { label: 'Depth', title: 'Depth map: red = near, blue = far, black = no reading' },
 };
 
 // Shown before the robot reports its feed list.
-export const FALLBACK_FEEDS = ['front', 'obstacles', 'depth_color', 'depth'].map((name) => ({ name, live: null }));
+export const FALLBACK_FEEDS = ['front', 'obstacles', 'hospital', 'depth_color', 'depth'].map((name) => ({ name, live: null }));
 
 export const feedLabel = (name) => FEED_INFO[name]?.label || name;
 
@@ -82,6 +83,26 @@ export function useCameraStream(feed, { connected, paused = false, throttleMs = 
   return { imgRef, hasFrame, stale, fps, snapshot };
 }
 
+/** {label: count} seen by the hospital detector, or null without recent data. */
+export function useDetections(connected) {
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    setCounts(null);
+    if (!connected) return undefined;
+    let expiry;
+    const unsubscribe = rosConnection.subscribeDetections((data) => {
+      setCounts(data.counts || {});
+      clearTimeout(expiry);
+      expiry = setTimeout(() => setCounts(null), 3000);
+    });
+    return () => {
+      clearTimeout(expiry);
+      unsubscribe();
+    };
+  }, [connected]);
+  return counts;
+}
+
 /** Status pill for a stream. */
 export function streamStatus({ connected, paused, hasFrame, stale, fps }) {
   if (!connected) return { text: 'OFFLINE', cls: 'bg-slate-800 text-slate-300 border-slate-700' };
@@ -96,9 +117,10 @@ export function emptyFeedText(feed, { connected, paused, live }) {
   if (!connected) return 'Connect to the robot to see its cameras.';
   if (paused) return 'Stream paused.';
   if (live === false) {
+    if (feed === 'hospital') return 'Detector not running. Start the robot with detector:=hospital.';
     return feed.startsWith('depth')
       ? 'No depth camera running. Start the robot with depth_camera:=realsense (or orbbec).'
-      : 'Camera not running. Start the robot with camera:=laptop (or picam).';
+      : 'Camera not running. Start the robot with camera:=laptop (or usb, picam).';
   }
   return 'Waiting for frames…';
 }

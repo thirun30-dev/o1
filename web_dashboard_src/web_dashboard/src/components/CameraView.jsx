@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Download, Maximize2, Pause, Play, VideoOff } from 'lucide-react';
+import DetectionList from './DetectionList';
+import EStopButton from './EStopButton';
 import {
   FEED_INFO, useCameraFeeds, useCameraStream, streamStatus, emptyFeedText, toggleFullscreen,
 } from '../hooks/useCameraStream';
@@ -20,7 +22,7 @@ function readSavedFeed() {
   }
 }
 
-export default function CameraView({ connected }) {
+export default function CameraView({ connected, estop }) {
   const feeds = useCameraFeeds();
   const [feed, setFeed] = useState(readSavedFeed);
   const [paused, setPaused] = useState(false);
@@ -103,6 +105,7 @@ export default function CameraView({ connected }) {
           alt={`${FEED_INFO[feed]?.label || feed} camera`}
           className={`w-full h-full object-contain ${hasFrame ? '' : 'hidden'} ${stale ? 'opacity-50' : ''}`}
         />
+        <EStopButton {...estop} connected={connected} className="flex top-2" />
         {!hasFrame && (
           <div className="flex flex-col items-center gap-2 text-center px-6">
             <VideoOff className="w-7 h-7 text-slate-600" />
@@ -117,6 +120,8 @@ export default function CameraView({ connected }) {
           </div>
         )}
       </div>
+
+      {feed === 'hospital' && <DetectionList connected={connected && !paused} />}
 
       {/* Controls */}
       <div className="grid grid-cols-3 gap-2">

@@ -16,6 +16,9 @@
 """
 Publish a V4L2 camera (laptop webcam / USB camera) with OpenCV.
 
+device 'usb' picks the first external (plug-in) USB camera, skipping the
+built-in laptop webcam, and looks again on every retry (hot-plug).
+
 Topics: camera/image_raw (bgr8) and camera/camera_info. The intrinsics are
 approximated from hfov_deg (no calibration needed for obstacle avoidance).
 If the device disappears the node keeps retrying instead of exiting.
@@ -25,6 +28,8 @@ uses camera_ros (libcamera) for it instead of this node.
 """
 
 import math
+from pathlib import Path
+import re
 import threading
 import time
 
@@ -33,6 +38,28 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, Image
+
+
+def find_external_camera(sysfs='/sys/class/video4linux'):
+    """/dev/videoN of the first external USB camera, or None."""
+    nodes = sorted(Path(sysfs).glob('video*'),
+                   key=lambda p: int(re.sub(r'\D', '', p.name) or 0))
+    for node in nodes:
+        try:
+            # index 0 is the capture node; index 1 only carries metadata.
+            if (node / 'index').read_text().strip() != '0':
+                continue
+            # device -> USB interface; its parent is the USB device.
+            usb = (node / 'device').resolve().parent
+            if not (usb / 'idVendor').is_file():
+                continue
+            removable = usb / 'removable'
+            if removable.is_file() and removable.read_text().strip() == 'fixed':
+                continue  # built into the laptop
+        except OSError:
+            continue
+        return f'/dev/{node.name}'
+    return None
 
 
 class CameraPublisher(Node):
@@ -56,7 +83,12 @@ class CameraPublisher(Node):
         self._thread.start()
 
     def _open(self):
-        source = int(self.device) if self.device.isdigit() else self.device
+        device = self.device
+        if device == 'usb':
+            device = find_external_camera()
+            if device is None:
+                return None
+        source = int(device) if device.isdigit() else device
         cap = cv2.VideoCapture(source, cv2.CAP_V4L2)
         if not cap.isOpened():
             cap.release()

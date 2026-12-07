@@ -348,6 +348,12 @@ void DrivetrainNode::on_joint_states(
   odom.twist.twist.linear.x = linear_mps;
   odom.twist.twist.angular.z = angular_radps;
 
+  // Variances for sensor fusion (config/ekf.yaml). Wheel turn rate is the
+  // weak one: wheels slip and the separation is only as good as measured.
+  odom.twist.covariance[0] = 0.001;    // vx  (m/s)^2
+  odom.twist.covariance[7] = 0.001;    // vy  (a differential drive has none)
+  odom.twist.covariance[35] = 0.05;    // yaw rate (rad/s)^2
+
   odom_pub_->publish(odom);
 
   if (publish_tf_) {

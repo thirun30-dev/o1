@@ -573,6 +573,34 @@ class ROSConnectionManager {
     };
   }
 
+  /**
+   * Hospital detector results (hospital_detector_node). cb receives
+   * {counts, detections}. Returns an unsubscribe function.
+   */
+  subscribeDetections(cb) {
+    if (!this.ros || !this.connected) return () => {};
+    const topic = new ROSLIB.Topic({
+      ros: this.ros,
+      name: '/camera/hospital_detections',
+      messageType: 'std_msgs/String',
+      throttle_rate: 200,
+      queue_length: 1
+    });
+    const handler = (msg) => {
+      try {
+        cb(JSON.parse(msg.data));
+      } catch (e) {
+        console.warn('Failed to parse hospital detections', e);
+      }
+    };
+    topic.subscribe(handler);
+    return () => {
+      try {
+        topic.unsubscribe(handler);
+      } catch (_) {}
+    };
+  }
+
   // Event Subscription
   on(event, cb) {
     if (this.callbacks[event]) {

@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera, Download, Maximize2, Pause, Play, VideoOff, LayoutGrid, Square, Gauge, Navigation,
 } from 'lucide-react';
+import DetectionList from '../DetectionList';
+import EStopButton from '../EStopButton';
 import {
   FEED_INFO, feedLabel, useCameraFeeds, useCameraStream, streamStatus, emptyFeedText, toggleFullscreen,
 } from '../../hooks/useCameraStream';
@@ -54,7 +56,7 @@ function IconButton({ onClick, disabled, title, children }) {
 }
 
 /** One camera feed: image, status pill, snapshot and fullscreen. */
-function FeedTile({ feed, live, connected, paused, size = 'grid', onSelect, hud }) {
+function FeedTile({ feed, live, connected, paused, size = 'grid', onSelect, hud, estop }) {
   const boxRef = useRef(null);
   const throttleMs = size === 'thumb' ? 400 : 100;
   const { imgRef, hasFrame, stale, fps, snapshot } = useCameraStream(feed, { connected, paused, throttleMs });
@@ -105,6 +107,15 @@ function FeedTile({ feed, live, connected, paused, size = 'grid', onSelect, hud 
 
       {feed === 'depth' && hasFrame && !thumb && <DepthLegend />}
 
+      {/* Grid tiles show it only in fullscreen; the header covers the rest. */}
+      {!thumb && (
+        <EStopButton
+          {...estop}
+          connected={connected}
+          className={`top-9 ${size === 'focus' ? 'flex' : 'hidden [:fullscreen>&]:flex'}`}
+        />
+      )}
+
       {/* Tile actions */}
       {!thumb && (
         <div className={`absolute right-2 flex gap-1.5 ${feed === 'depth' && hasFrame ? 'bottom-9' : 'bottom-2'}`}>
@@ -147,7 +158,7 @@ function DriveHud({ velocity, navStatus }) {
   );
 }
 
-export default function CamerasTemplate({ connected, velocity, navStatus }) {
+export default function CamerasTemplate({ connected, velocity, navStatus, estop }) {
   const feeds = useCameraFeeds();
   const [layout, setLayout] = useState(() => readPref(LAYOUT_KEY, 'GRID'));
   const [focus, setFocus] = useState(() => readPref(FOCUS_KEY, 'front'));
@@ -230,6 +241,7 @@ export default function CamerasTemplate({ connected, velocity, navStatus }) {
               connected={connected}
               paused={paused}
               onSelect={() => selectFeed(f.name)}
+              estop={estop}
             />
           ))}
         </div>
@@ -245,6 +257,7 @@ export default function CamerasTemplate({ connected, velocity, navStatus }) {
               connected={connected}
               paused={paused}
               size="focus"
+              estop={estop}
               hud={<DriveHud velocity={velocity} navStatus={navStatus} />}
             />
           </div>
@@ -262,6 +275,10 @@ export default function CamerasTemplate({ connected, velocity, navStatus }) {
             ))}
           </div>
         </div>
+      )}
+
+      {(layout === 'GRID' ? feeds.some((f) => f.name === 'hospital' && f.live) : focused?.name === 'hospital') && (
+        <DetectionList connected={connected && !paused} />
       )}
 
       <p className="text-[10px] text-slate-500 leading-relaxed">

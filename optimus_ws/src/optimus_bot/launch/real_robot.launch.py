@@ -18,7 +18,8 @@ from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction
-from launch.substitutions import Command, LaunchConfiguration
+from launch.conditions import IfCondition
+from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -94,6 +95,14 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration(
         'use_sim_time'
     )
+
+    imu_fusion_arg = DeclareLaunchArgument(
+        'imu_fusion',
+        default_value='false',
+        description='Fuse the MPU9250 gyro with wheel odometry (config/ekf.yaml)'
+    )
+
+    imu_fusion = LaunchConfiguration('imu_fusion')
 
     # ============================================================
     # Real hardware robot description
@@ -205,12 +214,31 @@ def generate_launch_description():
         output='screen',
         parameters=[
             drivetrain_file,
-            {'use_sim_time': use_sim_time}
+            {
+                'use_sim_time': use_sim_time,
+                # Only one node may publish odom -> base_link.
+                'publish_tf': ParameterValue(
+                    PythonExpression(["'", imu_fusion, "'.lower() != 'true'"]),
+                    value_type=bool)
+            }
         ]
+    )
+
+    ekf_node = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        output='screen',
+        parameters=[
+            os.path.join(pkg_optimus_bot, 'config', 'ekf.yaml'),
+            {'use_sim_time': use_sim_time}
+        ],
+        condition=IfCondition(imu_fusion)
     )
 
     return LaunchDescription([
         use_sim_time_arg,
+        imu_fusion_arg,
 
         robot_state_publisher,
 
@@ -226,5 +254,7 @@ def generate_launch_description():
             actions=[joint_state_broadcaster_spawner]
         ),
 
-        drivetrain_node
+        drivetrain_node,
+
+        ekf_node
     ])
