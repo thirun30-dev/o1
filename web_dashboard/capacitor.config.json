@@ -1,0 +1,6 @@
+{
+  "appId": "com.optimus.amr",
+  "appName": "Optimus",
+  "webDir": "dist",
+  "server": { "androidScheme": "http", "cleartext": true }
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.venv/
+.env.server
+__pycache__/
+optimus.apk

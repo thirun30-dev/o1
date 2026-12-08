@@ -21,7 +21,7 @@ The project covers the full stack:
 - **Hardware driver**: a from-scratch ros2_control plugin that speaks Modbus RTU over RS-485 to the ZLAC8015D dual-motor driver
 - **Robot software**: kinematics, odometry, TF, a system state machine, process supervision, map and location management
 - **Autonomy**: SLAM Toolbox for mapping, AMCL for localization, Nav2 for path planning and obstacle avoidance
-- **Operator interface**: ROS 2 services and topics, a gamepad, and an offline voice assistant
+- **Operator interface**: a web and Android dashboard, ROS 2 services and topics, a gamepad, and an offline voice assistant
 - **Simulation**: Gazebo Classic and a Gazebo Sim warehouse world with obstacle and traffic tests
 
 ## Features
@@ -34,6 +34,7 @@ The project covers the full stack:
 | State machine | `OFF → BOOTING → READY → MAPPING / LOCALIZATION / NAVIGATION → ERROR / EMERGENCY_STOP`, with validated transitions |
 | Safety | Hardware stop button (cuts motor power), software E-stop, 0.5 s `cmd_vel` timeout, velocity limits clamped to the motor's 350 RPM peak |
 | Teleoperation | USB / Bluetooth gamepad with a deadman button, or the keyboard |
+| Web dashboard | Browser and Android operator app: mapping, pose estimate, waypoints, joystick, telemetry ([guide](web_dashboard/README.md)) |
 | Voice | Offline wake-word commands (Vosk, Indian-English model) and spoken replies (Piper / espeak) |
 | Diagnostics | Sensor and robot health on `/amr/system_health` |
 
@@ -42,7 +43,7 @@ The project covers the full stack:
 ## System architecture
 
 ```
-   ROS 2 services / topics · RViz · gamepad · voice
+   web dashboard · ROS 2 services / topics · RViz · gamepad · voice
                        │ ROS 2 Humble / Jazzy
       ┌────────────────┼──────────────────┬──────────────────┐
       ▼                ▼                  ▼                  ▼
@@ -129,6 +130,7 @@ The full robot was modelled in SOLIDWORKS. The CAD files are in [`O1_design/`](O
 ```text
 .
 ├── O1_design/                      # SOLIDWORKS CAD (assembly, parts) and view screenshots
+├── web_dashboard/                  # Web and Android operator app, and its server on the Pi
 ├── optimus_ws/                     # ROS 2 workspace
 │   ├── src/
 │   │   ├── optimus_bot/            # URDF, launch, config, drivetrain node, managers, IMU node

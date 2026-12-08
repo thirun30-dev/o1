@@ -1,0 +1,15 @@
+[Unit]
+Description=Optimus operator app (rosbridge + web server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# EDIT: your Pi user name and paths
+User=optimus
+ExecStart=/home/optimus/o1/web_dashboard/scripts/start_app.sh
+Environment=ROS_DOMAIN_ID=42
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
