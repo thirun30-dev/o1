@@ -2,6 +2,8 @@
 
 The software architecture of the Optimus robot follows a bottom-up hardware abstraction pattern.
 
+![Optimus AMR architecture](optimus_architecture.png)
+
 ## Control Flow Architecture
 
 1. **Hardware Layer (ZLAC8015D Controller)**: the dual-channel motor driver connected to the left and right ZLLG50ASM200 hub motors.

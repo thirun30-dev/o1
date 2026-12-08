@@ -42,27 +42,11 @@ The project covers the full stack:
 
 ## System architecture
 
-```
-   web dashboard · ROS 2 services / topics · RViz · gamepad · voice
-                       │ ROS 2 Humble / Jazzy
-      ┌────────────────┼──────────────────┬──────────────────┐
-      ▼                ▼                  ▼                  ▼
-┌─────────────┐ ┌──────────────┐ ┌────────────────┐ ┌───────────────┐
-│   System    │ │   Location   │ │ optimus_voice  │ │ Drivetrain    │
-│   Manager   │ │   Manager    │ │ (Vosk + Piper) │ │ node (C++)    │
-│ FSM, health,│ │ named poses, │ └────────────────┘ │ kinematics,   │
-│ processes   │ │ Nav2 goals   │                    │ odometry      │
-└──────┬──────┘ └──────────────┘                    └───────┬───────┘
-       │ starts / stops                                     │
-       ▼                                                    ▼
-┌──────────────────────────────┐            ┌──────────────────────────────┐
-│ SLAM Toolbox │ AMCL │ Nav2   │            │ ros2_control + zlac_drive    │
-└──────────────▲───────────────┘            │ Modbus RTU over RS-485       │
-               │                            └──────────────┬───────────────┘
-   /scan (front 180°) and TF                               ▼
-   from wheel + IMU EKF                ZLAC8015D driver → 2 × ZLTECH hub motors
-                                       (or Gazebo in simulation)
-```
+<p align="center">
+  <img src="optimus_ws/docs/architecture/optimus_architecture.png" alt="Optimus AMR architecture: commands from the web app, RViz, gamepad or ROS 2 flow through the voice assistant, System Manager and Location Manager into the SLAM / AMCL / Nav2 autonomy stack, then /cmd_vel through the drivetrain node and the zlac_drive ros2_control plugin over RS-485 to the ZLAC8015D and hub motors, with LiDAR and IMU feeding the autonomy stack" width="100%">
+</p>
+
+The System Manager starts and stops one autonomy mode at a time (mapping, localization or navigation). In simulation, Gazebo stands in for the two hardware blocks. Editable source: [`optimus_architecture.html`](optimus_ws/docs/architecture/optimus_architecture.html).
 
 ---
 
