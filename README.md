@@ -70,16 +70,33 @@ The project covers the full stack:
 | Item | Detail |
 |---|---|
 | Body | 600 × 400 × 300 mm, 4 corner casters, storage container on the top deck |
-| Drive | 2 × ZLTECH ZLLG65ASM250 V1.0 hub motors (131 mm wheels, 265 mm apart) |
+| Drive | 2 × ZLTECH ZLLG65ASM250 V1.0 hub motors (configured: 131 mm wheel diameter, 265 mm apart; diameter still to be checked on the robot) |
 | Motor driver | ZLAC8015D, RS-485 via a USB adapter at 115200 baud |
 | LiDAR | RPLidar A1M8, mounted on top at the front, front 180° used |
+| Gamepad | USB / Bluetooth; hold LB to drive, RB for turbo |
 | Odometry | Wheel-speed feedback from the ZLAC8015D, fused with the MPU9250 gyro |
 | IMU | MPU9250 on the Raspberry Pi I2C pins ([guide](optimus_ws/docs/hardware/PI_IMU.md)) |
 | Battery | 25.6 V nominal, 15 Ah, 20 A BMS |
-| Computer | Ubuntu 22.04 laptop (ROS 2 Humble) or Raspberry Pi 4/5 |
+| Computer | Raspberry Pi 5 (8 GB), Ubuntu 24.04, ROS 2 Jazzy; an Ubuntu 22.04 laptop (Humble) also works |
 | Speed limits | 0.5 m/s linear, 1.0 rad/s angular (software) |
 
 **Planned:** an ESP32-S2 sensor hub (IMU, rear ToF sensors, battery monitor, E-stop sense). Until the battery monitor is fitted, the reported battery level is **simulated**.
+
+### Software configuration
+
+| Area | Setting | File (in `optimus_ws/src/optimus_bot/`) |
+|---|---|---|
+| Motor driver link | Modbus RTU, 115200 baud, slave ID 1 | `description/control/real_hardware.xacro` |
+| Motor control | 25 Hz, 0.5 s `cmd_vel` timeout | `config/drivetrain.yaml`, `config/controllers.yaml` |
+| Gamepad speeds | 0.2 m/s, 0.6 rad/s (turbo 0.4 m/s, 1.0 rad/s) | `config/joystick.yaml` |
+| IMU | I2C bus 1, address 0x68, 50 Hz | `config/pi_imu.yaml` |
+| Odometry fusion | Wheel speeds + gyro, EKF at 30 Hz | `config/ekf.yaml` |
+| LiDAR scan | Front 180°, rotated 180° to match the mounting | `launch/lidar.launch.py` |
+| Mapping | SLAM Toolbox, 5 cm resolution, 12 m range | `config/slam.yaml` |
+| Localization | AMCL, 500–2000 particles | `config/localization.yaml`, `config/nav2.yaml` |
+| Planning and control | NavFn planner, DWB with rotation shim | `config/nav2.yaml` |
+| Costmaps | 0.6 × 0.4 m footprint, 0.55 m inflation, 4 × 4 m local window | `config/nav2.yaml` |
+| Goal tolerance | 0.15 m, 0.2 rad | `config/nav2.yaml` |
 
 ### 3D design
 
@@ -139,7 +156,7 @@ The full robot was modelled in SOLIDWORKS. The CAD files are in [`O1_design/`](O
 
 ### Prerequisites
 
-- Ubuntu 22.04 + ROS 2 **Humble** (on the robot), or Ubuntu 24.04 + ROS 2 **Jazzy**
+- Ubuntu 24.04 + ROS 2 **Jazzy** (on the robot), or Ubuntu 22.04 + ROS 2 **Humble**
 - A USB-to-RS485 adapter and an RPLidar A1M8 (for the physical robot)
 
 ### 1. Build the workspace
