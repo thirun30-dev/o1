@@ -69,7 +69,7 @@ colcon test-result --verbose
 
 ## Bring-up sequence (real hardware)
 
-Normal operation is one command; the dashboard then starts mapping,
+Normal operation is one command; the system manager then starts mapping,
 localization and navigation through the system manager:
 
 ```bash

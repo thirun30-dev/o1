@@ -225,8 +225,8 @@ class AMRLocationManager(Node):
             PoseWithCovarianceStamped, '/amcl_pose', self._amcl_cb, 10)
         # /goal_pose is deliberately NOT forwarded: Nav2's bt_navigator already
         # subscribes to it and sends its own NavigateToPose goal, so forwarding
-        # turned every RViz/dashboard click into two goals preempting each
-        # other. The dashboard sends {"action": "navigate_to_pose"} on
+        # turned every RViz click into two goals preempting each
+        # other. Clients send {"action": "navigate_to_pose"} on
         # /amr/command instead, which is tracked below.
         self.sub_cmd = self.create_subscription(
             String, '/amr/location_command', self._command_cb, 10)
@@ -251,7 +251,7 @@ class AMRLocationManager(Node):
             SetInitialPose, '/amr/set_initial_pose', self._handle_initial_pose)
 
         # Timers
-        # Publish continuously enough for the dashboard and teleoperation UI
+        # Publish continuously enough for operator and teleoperation clients
         # to track odom motion between lidar/AMCL updates. TF2 still supplies
         # the authoritative map->base_link transform.
         self.pose_timer = self.create_timer(1.0 / 30.0, self._update_pose_loop)
@@ -285,7 +285,7 @@ class AMRLocationManager(Node):
         # Prefer the localized map pose. During READY/teleoperation there may
         # be no SLAM or AMCL node running yet, so map->base_link does not
         # exist. In that state odom->base_link is the correct live-motion
-        # source; without this fallback the dashboard remains frozen while
+        # source; without this fallback consumers remain frozen while
         # the physical robot is moving.
         pose_frame = self.map_frame
         try:
@@ -388,20 +388,20 @@ class AMRLocationManager(Node):
             self.get_logger().error(f'Error handling location command: {e}')
 
     def _system_command_cb(self, msg: String):
-        """Handle dashboard commands that are not location-file operations."""
+        """Handle commands that are not location-file operations."""
         try:
             cmd = json.loads(msg.data)
             action = cmd.get('action', '').lower()
             if action == 'navigate_to_pose':
                 self._dispatch_pose_goal(float(cmd.get('x', 0.0)), float(cmd.get('y', 0.0)),
-                                         float(cmd.get('yaw', 0.0)), 'dashboard goal')
+                                         float(cmd.get('yaw', 0.0)), 'operator goal')
             elif action == 'cancel_navigation':
                 self._cancel_goal()
             elif action == 'set_initial_pose':
                 self._publish_initial_pose(float(cmd.get('x', 0.0)), float(cmd.get('y', 0.0)),
                                            float(cmd.get('yaw', 0.0)))
         except Exception as exc:
-            self.get_logger().error(f'Error handling dashboard navigation command: {exc}')
+            self.get_logger().error(f'Error handling navigation command: {exc}')
 
     def _handle_cancel_nav(self, request, response):
         ok, msg = self._cancel_goal()
@@ -411,7 +411,7 @@ class AMRLocationManager(Node):
 
     def _handle_navigate_to_pose(self, request, response):
         response.success, response.message = self._dispatch_pose_goal(
-            request.x, request.y, request.yaw, 'dashboard goal')
+            request.x, request.y, request.yaw, 'operator goal')
         return response
 
     def _handle_initial_pose(self, request, response):

@@ -18,7 +18,7 @@ External joystick gate.
 
 teleop_twist_joy publishes the gamepad's velocity on an intermediate topic
 (default /joy_teleop/cmd_vel). This node forwards it to /cmd_vel only while
-the external joystick is enabled, which the dashboard toggles through the
+the external joystick is enabled, which is toggled through the
 /amr/joystick/enable (std_srvs/SetBool) service.
 
 Safety behaviour:

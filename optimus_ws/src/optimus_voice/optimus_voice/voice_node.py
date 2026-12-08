@@ -3,7 +3,7 @@
 
 Inputs
   * Laptop microphone  -> offline Vosk STT -> wake word "Optimus" -> command
-  * /optimus/voice/text_command (std_msgs/String) from the web dashboard
+  * /optimus/voice/text_command (std_msgs/String) (typed commands)
     (wake word optional there; the browser already checks it)
 
 Outputs

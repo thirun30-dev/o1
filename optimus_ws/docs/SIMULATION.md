@@ -4,7 +4,7 @@ Optimus has two simulations:
 
 | | Robot simulation (`optimus_bot`) | Warehouse simulation (`optimus_sim`) |
 |---|---|---|
-| Purpose | Run the **same stack as the real robot** (ros2_control, drivetrain node, managers, dashboard) without hardware | Self-contained SLAM + Nav2 demo and obstacle-response tests in a 24 × 16 m warehouse, with the real robot's geometry |
+| Purpose | Run the **same stack as the real robot** (ros2_control, drivetrain node, managers) without hardware | Self-contained SLAM + Nav2 demo and obstacle-response tests in a 24 × 16 m warehouse, with the real robot's geometry |
 | Simulator | Gazebo Classic (Humble) or Gazebo Sim / Harmonic (Jazzy) - chosen automatically | Gazebo Sim / Harmonic (Jazzy only) |
 | Start | `ros2 launch optimus_bot simulation.launch.py` | `ros2 launch optimus_sim warehouse.launch.py` |
 
@@ -62,7 +62,7 @@ ros2 launch optimus_bot simulation.launch.py headless:=true rviz:=false   # Gaze
 ros2 launch optimus_bot simulation.launch.py sim_backend:=gz              # force a backend
 ```
 
-With the complete system (managers, rosbridge, dashboard workflow):
+With the complete system (managers and mode switching):
 
 ```bash
 ros2 launch optimus_bot bringup.launch.py simulation:=true use_sim_time:=true

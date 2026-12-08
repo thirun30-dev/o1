@@ -73,17 +73,15 @@ Then start the robot on the laptop with the Nano bridge off:
 ros2 launch optimus_bot bringup.launch.py sensor_hub:=false
 ```
 
-## 6. Orientation, then fusion
+If bringup runs on the Pi itself, it starts the IMU node for you
+(`pi_imu:=auto`); do not run `pi_imu.launch.py` as well.
 
-Mount the board flat and rigid with its X arrow toward the robot front. Turning
-the robot left must give a positive `angular_velocity.z`. If the board is
-mounted differently, set `imu_roll/pitch/yaw` in
-`description/sensors/sensor_hub.xacro`.
+## 6. Orientation and fusion
 
-Only after that:
-
-```bash
-ros2 launch optimus_bot bringup.launch.py sensor_hub:=false imu_fusion:=true
-```
+Fusion is **on by default**. Mount the board flat and rigid with its X arrow
+toward the robot front. Turning the robot left must give a positive
+`angular_velocity.z`. If the board is mounted differently, set
+`imu_roll/pitch/yaw` in `description/sensors/sensor_hub.xacro`. Until that
+check passes, run with `imu_fusion:=false`.
 
 See "IMU fusion" in [SENSOR_HUB.md](SENSOR_HUB.md) for the 360 degree test.

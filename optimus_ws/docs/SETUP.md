@@ -14,7 +14,6 @@ SLAM Toolbox start-up, Nav2 plugin names and simulator automatically.
 
 Also needed:
 
-- **Node.js** 18 or newer (with npm) for the web dashboard.
 - **Python** 3.10 or newer (ships with both Ubuntu versions).
 
 For a Raspberry Pi, follow [Running Optimus on a Raspberry Pi](RASPBERRY_PI.md).
@@ -57,9 +56,8 @@ rosdep install --from-paths src --ignore-src -y
 ```
 
 This installs ros2_control and the controllers, xacro, robot_state_publisher,
-`rplidar_ros`, SLAM Toolbox, Nav2, `rosbridge_server` / `rosapi`, the simulator
-packages and the teleop tools. rosbridge comes from apt; a separate rosbridge
-underlay workspace is no longer required.
+`rplidar_ros`, SLAM Toolbox, Nav2, the simulator
+packages and the teleop tools.
 
 Optional extras:
 
@@ -108,25 +106,11 @@ tests, the simulator file checks and the ament lint checks.
 | Warehouse simulation (SLAM + Nav2 demo, Jazzy) | `ros2 launch optimus_sim warehouse.launch.py` | `src/optimus_sim/README.md` |
 
 `bringup.launch.py` defaults to `simulation:=false` and `use_sim_time:=false`.
-The dashboard then starts SLAM, AMCL localization and Nav2 through the system
+SLAM, AMCL localization and Nav2 are then started on request through the system
 manager. Add `use_voice:=true` to start the voice command node.
 
 ---
 
-## 6. Web dashboard
+## 6. Operating the robot
 
-```bash
-cd web_dashboard
-npm install
-npm run dev        # development server on http://<host>:3000
-npm run build      # production build in dist/
-```
-
-If the dashboard is opened on a different machine from the robot, point it at
-the robot's rosbridge:
-
-```text
-http://<dashboard-host>:3000/?ros_host=<robot-ip>&ros_port=9090
-```
-
-See the [Web Dashboard Guide](WEB_DASHBOARD.md).
+See [Real Robot Operation](REAL_ROBOT_OPERATION.md).

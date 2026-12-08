@@ -1,13 +1,13 @@
 # Running Optimus on a Raspberry Pi
 
 This guide runs the Optimus robot software on a Raspberry Pi mounted on the
-robot, with the web dashboard opened from a laptop or tablet. The same steps
+robot. The same steps
 apply to any onboard Linux computer (the robot laptop works the same way).
 
 > **Status:** the software builds and its tests pass on ROS 2 Jazzy (x86).
 > Running on a Pi and on Humble has not been tested end to end yet, so treat
 > the first run as a bring-up test and go through
-> [First run on Humble](#8-first-run-checks-on-humble).
+> [First run on Humble](#7-first-run-checks-on-humble).
 
 ---
 
@@ -18,10 +18,8 @@ apply to any onboard Linux computer (the robot laptop works the same way).
  (15 Ah, BMS)    │         │ RS485 (A+/B-)
                  │   USB-RS485 adapter (CH340) ─┐
                  │                              ├── USB ──► Raspberry Pi
-                 │   RPLIDAR A1M8 (CP2102 USB) ─┘              │ Wi-Fi
-                 └─► DC-DC step-down → 5 V ──► Pi power        ▼
-                                                    Laptop / tablet browser
-                                                    (dashboard ↔ rosbridge :9090)
+                 │   RPLIDAR A1M8 (CP2102 USB) ─┘
+                 └─► DC-DC step-down → 5 V ──► Pi power
 ```
 
 | Item | Recommendation |
@@ -31,7 +29,7 @@ apply to any onboard Linux computer (the robot laptop works the same way).
 | Pi power | A step-down converter to 5 V rated **3 A (Pi 4) / 5 A (Pi 5)**, with an input range covering the whole battery voltage (25.6 V nominal; choose one rated to about 30 V or more). Undervoltage causes random USB-serial drop-outs. |
 | Motor bus | USB-RS485 adapter to the ZLAC8015D: A+ → A+, B- → B-. Add a 120 Ω termination resistor if you see Modbus CRC errors. |
 | LiDAR | RPLIDAR A1M8 on USB (CP2102 adapter). |
-| Safety | The robot's **hardware stop button cuts motor power** - keep it within reach for every test. The dashboard E-STOP is software only (zero velocity at 20 Hz). |
+| Safety | The robot's **hardware stop button cuts motor power** - keep it within reach for every test. The service E-STOP is software only (zero velocity at 20 Hz). |
 
 ---
 
@@ -62,7 +60,7 @@ cd ~/optimus_ws
 source /opt/ros/$ROS_DISTRO/setup.bash            # humble or jazzy
 # optimus_sim is a Gazebo Sim (Jazzy) package - skip it on Humble:
 [ "$ROS_DISTRO" = humble ] && touch src/optimus_sim/COLCON_IGNORE
-rosdep install --from-paths src --ignore-src -y   # ros2_control, Nav2, SLAM Toolbox, rplidar_ros, rosbridge, ...
+rosdep install --from-paths src --ignore-src -y   # ros2_control, Nav2, SLAM Toolbox, rplidar_ros, ...
 colcon build --symlink-install --parallel-workers 2 --cmake-args -DBUILD_TESTING=OFF
 echo "source ~/optimus_ws/install/setup.bash" >> ~/.bashrc
 ```
@@ -132,15 +130,9 @@ ros2 launch optimus_bot lidar.launch.py   # logs "Starting RPLIDAR on ..."; the 
 ros2 topic hz /scan                       # about 10 Hz
 ```
 
-### d. Camera (Pi camera module)
+### d. IMU
 
-```bash
-ros2 launch optimus_bot camera.launch.py camera:=picam
-ros2 topic hz /camera/scan                # about 5-10 Hz
-```
-
-Measure the mount into the `picam` profile of `config/camera.yaml` first and
-run `bringup` / `optimus` with `camera:=picam` - see [CAMERA.md](CAMERA.md).
+Follow [hardware/PI_IMU.md](hardware/PI_IMU.md).
 
 ---
 
@@ -150,43 +142,17 @@ run `bringup` / `optimus` with `camera:=picam` - see [CAMERA.md](CAMERA.md).
 ros2 launch optimus_bot bringup.launch.py                 # add use_voice:=true for voice commands
 ```
 
-This starts the drive, LiDAR, rosbridge (port 9090), the system manager and the
-location manager. Mapping, localization and navigation are started and stopped
-by the dashboard - do not launch them by hand at the same time.
+This starts the drive, LiDAR, IMU with odometry fusion, the system manager and
+the location manager. Start mapping, localization and navigation through the
+system manager ([REAL_ROBOT_OPERATION.md](REAL_ROBOT_OPERATION.md)) - do not
+launch them by hand at the same time.
 
 Maps are saved to `~/optimus_data/maps/` and locations to
 `~/optimus_data/locations/warehouse_locations.yaml` on the Pi.
 
 ---
 
-## 6. Dashboard
-
-Run the dashboard on your **laptop** (keeps load off the Pi and lets the
-browser microphone work, because browsers only allow it on `localhost` or
-`https`):
-
-```bash
-cd web_dashboard
-npm install            # first time
-npm run dev            # serves on port 3000
-# open: http://localhost:3000/?ros_host=<pi-ip>&ros_port=9090
-```
-
-The laptop and the Pi must be on the same network with port 9090 reachable.
-Alternatively run `npm run dev` on the Pi (Node 18+) and open
-`http://<pi-ip>:3000`; everything works except the browser microphone.
-
-Then:
-
-1. Open **Diagnostics** → all 8 core nodes should be running; press
-   **RUN SELF-TEST** (connection, LiDAR, drive, odometry, TF, nodes).
-2. Follow the **SOP GUIDE** in the dashboard header: map → save map →
-   localize (set initial pose) → navigate.
-3. **Ctrl + ,** opens voice commands (needs `use_voice:=true`).
-
----
-
-## 7. Start automatically on boot (optional)
+## 6. Start automatically on boot (optional)
 
 `~/optimus_ws/tools/optimus-bringup.service` hard-codes user `dk`,
 `/home/dk/...` and `/opt/ros/humble`. Edit those to your user, paths and
@@ -201,7 +167,7 @@ journalctl -u optimus-bringup -f
 
 ---
 
-## 8. First-run checks on Humble
+## 7. First-run checks on Humble
 
 Several launch fixes were verified on Jazzy only. On the first Humble run confirm:
 
@@ -222,5 +188,4 @@ Several launch fixes were verified on Jazzy only. On the first Humble run confir
 | `Failed to activate ZLAC controller` | Device path in `real_hardware.xacro`, `dialout` group, adapter powered, A+/B- wiring |
 | Modbus CRC / timeout errors | Termination resistor, cable length, baud 115200, slave ID 1 |
 | LiDAR `80008002` on start | Normal after a fast restart - the launch waits 10 s before starting the driver |
-| Dashboard shows OFFLINE | `ros_host` in the URL, Pi IP, port 9090 reachable, `rosbridge_websocket` running |
 | Robot stutters or resets | Pi power supply (`vcgencmd get_throttled` should be `0x0`) |

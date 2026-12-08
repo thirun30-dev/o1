@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Optimus AMR software stack is designed following strict separation of concerns. The navigation, localization, location management, and web dashboard layers consume only standard ROS 2 interfaces and are **completely decoupled from Gazebo**.
+The Optimus AMR software stack is designed following strict separation of concerns. The navigation, localization, and location management layers consume only standard ROS 2 interfaces and are **completely decoupled from Gazebo**.
 
 ---
 
@@ -10,7 +10,7 @@ The Optimus AMR software stack is designed following strict separation of concer
 
 ```text
 +--------------------------------------------------------------+
-|     Navigation, Localization, System Manager, Dashboard      |
+|     Navigation, Localization, System Manager                 |
 +------------------------------+-------------------------------+
                                | Standard ROS 2 Topics & TF
                                | (/cmd_vel, /odom, /scan, TF)
@@ -49,6 +49,3 @@ To deploy on physical hardware:
    ```bash
    ros2 launch optimus_bot bringup.launch.py simulation:=false use_sim_time:=false
    ```
-6. **Web Dashboard**: the dashboard connects to the physical robot's
-   rosbridge without code changes. Open
-   `http://<dashboard-host>:3000/?ros_host=<robot-ip>&ros_port=9090`.

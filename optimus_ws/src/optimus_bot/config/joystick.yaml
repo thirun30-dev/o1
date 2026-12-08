@@ -1,7 +1,7 @@
 # External (USB / Bluetooth) gamepad teleoperation.
 #
 # joy_node -> /joy -> teleop_twist_joy -> /joy_teleop/cmd_vel
-#          -> joystick_gate (dashboard toggle) -> /cmd_vel
+#          -> joystick_gate (/amr/joystick/enable) -> /cmd_vel
 #
 # Button/axis indices are for the SDL game-controller layout used by the ROS 2
 # joy package (tested with the "shanwan Android GamePad"):
@@ -39,4 +39,4 @@ joystick_gate:
     output_topic: /cmd_vel
     joy_topic: /joy
     device_timeout_s: 1.0
-    enabled_on_start: false   # must be switched on from the dashboard
+    enabled_on_start: false   # switch on via /amr/joystick/enable

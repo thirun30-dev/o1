@@ -34,37 +34,22 @@ docking and route servers that Optimus does not configure):
 
 ---
 
-## 2. Setting Goals from Web Dashboard
+## 2. Setting Goals
 
-### Method A: Interactive Map Click
-1. Select **"Set Nav Goal"** on the Map Viewer toolbar.
-2. Click (and drag for heading) on the occupancy grid map.
-3. The dashboard sends `{"action": "navigate_to_pose", ...}` on `/amr/command`;
-   `amr_location_manager` sends one `NavigateToPose` action goal to Nav2.
-4. Real-time feedback on `/amr/navigation_status`:
-   - Status: `PLANNING` $\to$ `NAVIGATING` $\to$ `SUCCEEDED` / `FAILED` / `CANCELED`
-   - Distance remaining (meters)
-   - Global path in green on the map
+- **RViz "Nav2 Goal"** publishes `/goal_pose`, which Nav2's BT navigator handles
+  directly.
+- **Service:** `ros2 service call /amr/navigate_to_pose optimus_bot/srv/NavigateToPose "{x: 2.0, y: 1.0, yaw: 1.57}"`
+- **Saved location:** publish `{"action": "navigate_to_location", "name": "Shelf 1"}`
+  as a `std_msgs/String` on `/amr/location_command` (`save_location` saves the current pose),
+  or say "Optimus, go to ..." (voice keeps its own list of places).
 
-### Method B: Saved Warehouse Locations
-1. Open the **POIs** panel (or the waypoint bar) on the dashboard.
-2. Find the desired target (e.g. `Shelf 1` or `Charging Station`).
-3. Click **[ GO ]**.
-4. The location manager dispatches the goal directly to Nav2.
-
-### Method C: Mission route
-The **POI Dispatcher** page runs a sequence of saved locations, waiting each
-stop's dwell time, optionally in a loop. A failed or canceled leg halts the
-mission; **Abort** cancels the active goal.
-
-### RViz / scripts
-RViz "Nav2 Goal" publishes `/goal_pose`, which Nav2's BT navigator handles
-directly. Scripts can call `/amr/navigate_to_pose` (`optimus_bot/srv/NavigateToPose`).
+Progress is reported on `/amr/navigation_status`
+(`PLANNING` → `NAVIGATING` → `SUCCEEDED` / `FAILED` / `CANCELED`).
 
 ---
 
 ## 3. Canceling or Pausing Navigation
 
-- Click **Cancel goal**, **[ STOP NAVIGATION ]** in the Mode Selector, or the Emergency Stop button.
+- Call `/amr/cancel_navigation`, `/amr/stop_navigation` or `/amr/emergency_stop`.
 - The active goal is canceled via the Nav2 action interface (also when it has
   not been accepted yet).

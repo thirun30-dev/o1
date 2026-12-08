@@ -4,7 +4,7 @@ Once SLAM is functional and a map is saved, Nav2 can execute autonomous trajecto
 
 ## Procedure
 1. Launch the robot hardware and LiDAR.
-2. Launch localization and navigation (or use the dashboard modes):
+2. Launch localization and navigation (or switch modes with `/amr/set_mode`):
    ```bash
    ros2 launch optimus_bot localization.launch.py map:=$HOME/optimus_data/maps/<name>.yaml
    ros2 launch optimus_bot navigation.launch.py

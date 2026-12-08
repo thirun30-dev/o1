@@ -28,8 +28,8 @@ optimus_sensor_hub:
     accel_variance: 0.0025           # (m/s^2)^2
 
     # Battery: 270k / 10k divider -> ratio (270 + 10) / 10 = 28.
-    # CALIBRATION_REQUIRED: compare the dashboard voltage with a multimeter
-    # and set battery_voltage_scale = multimeter / dashboard (the Nano's
+    # CALIBRATION_REQUIRED: compare the reported voltage with a multimeter
+    # and set battery_voltage_scale = multimeter / reported (the Nano's
     # 1.1 V internal reference is only +-10% accurate).
     battery_divider_ratio: 28.0
     battery_voltage_scale: 1.0

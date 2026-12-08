@@ -1,5 +1,5 @@
 [Unit]
-Description=Optimus AMR Unified Physical Robot Bringup (Drivetrain, RPLIDAR, rosbridge, System Manager)
+Description=Optimus AMR Unified Physical Robot Bringup (Drivetrain, RPLIDAR, IMU, System Manager)
 After=network-online.target
 Wants=network-online.target
 
@@ -9,7 +9,7 @@ User=dk
 WorkingDirectory=/home/dk/optimus_ws
 Environment="HOME=/home/dk"
 Environment="PYTHONUNBUFFERED=1"
-# Same as typing "optimus": certificate check + bringup with wss:// rosbridge
+# Same as typing "optimus"
 ExecStart=/home/dk/optimus_ws/tools/optimus
 Restart=on-failure
 RestartSec=5s

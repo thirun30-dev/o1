@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Optimus Autonomous Mobile Robot software stack is organized into distinct, loosely coupled layers connected via standard ROS 2 interfaces (Humble on the robot, Jazzy also supported) and WebSockets:
+The Optimus Autonomous Mobile Robot software stack is organized into distinct, loosely coupled layers connected via standard ROS 2 interfaces (Humble on the robot, Jazzy also supported):
 
 1. **Physical / Simulation Layer**: physical ZLAC8015D driver + 2 × ZLLG50ASM200 hub motors with an RPLIDAR A1M8, or Gazebo Classic (Humble) / Gazebo Sim (Jazzy).
 2. **Drivetrain & Control Layer**: `optimus_drivetrain_node` computing kinematics, watchdog timing, wheel velocity commands, and velocity-integrated dead-reckoning odometry.
@@ -10,8 +10,7 @@ The Optimus Autonomous Mobile Robot software stack is organized into distinct, l
 4. **Localization & Mapping Layer**: SLAM Toolbox (mapping) or Map Server + AMCL (localization).
 5. **Autonomous Navigation Layer**: Nav2 stack (RotationShim + DWB controller, NavFn planner, costmaps, behavior tree, velocity smoother).
 6. **Location Management Layer**: `amr_location_manager` persisting warehouse waypoints and dispatching Nav2 goals.
-7. **Gateway Layer**: `rosbridge_server` providing JSON WebSocket access on port 9090.
-8. **Operator Interface Layer**: Standalone React + Vite web dashboard (and the optional `optimus_voice` voice command node).
+7. **Operator Interface Layer**: ROS 2 services and topics, RViz, a gamepad, and the optional `optimus_voice` node.
 
 ---
 
@@ -75,7 +74,7 @@ map ──[SLAM Toolbox / AMCL]──> odom ──[optimus_drivetrain_node]─�
 | Topic | Type | Description |
 |---|---|---|
 | `/scan_raw` | `sensor_msgs/LaserScan` | RPLIDAR driver output |
-| `/scan` | `sensor_msgs/LaserScan` | Filtered scan: 360° by default, at most 720 rays (10 Hz) |
+| `/scan` | `sensor_msgs/LaserScan` | Filtered scan: front 180° by default, at most 720 rays (10 Hz) |
 | `/odom` | `nav_msgs/Odometry` | Wheel dead-reckoning odometry (50 Hz) |
 | `/cmd_vel` | `geometry_msgs/Twist` | Velocity command input (watchdog timeout 0.5 s); Nav2 publishes it via the velocity smoother |
 | `/optimus_wheel_velocity_controller/commands` | `std_msgs/Float64MultiArray` | Per-wheel rad/s from `optimus_drivetrain_node` to ros2_control |
@@ -90,10 +89,10 @@ map ──[SLAM Toolbox / AMCL]──> odom ──[optimus_drivetrain_node]─�
 | `/amr/locations` | `std_msgs/String` (JSON) | Array of saved warehouse shelf / station coordinates |
 | `/amr/maps` | `std_msgs/String` (JSON) | Array of available maps in controlled storage |
 | `/amr/battery_state` | `sensor_msgs/BatteryState` | Battery (simulated by the system manager until a battery monitor is fitted) |
-| `/amr/command` | `std_msgs/String` (JSON) | Dashboard commands, incl. `navigate_to_pose`, `set_initial_pose`, `cancel_navigation` |
+| `/amr/command` | `std_msgs/String` (JSON) | JSON commands, incl. `navigate_to_pose`, `set_initial_pose`, `cancel_navigation` |
 | `/amr/location_command` | `std_msgs/String` (JSON) | Location creation, deletion, navigation commands |
 | `/amr/map_operation_result` | `std_msgs/String` (JSON) | Result of save/serialize/resume map operations |
-| `/optimus/voice/text_command` | `std_msgs/String` | Voice commands from the dashboard (Ctrl + ,) |
+| `/optimus/voice/text_command` | `std_msgs/String` | Typed voice commands |
 | `/optimus/voice/response` / `/optimus/voice/state` | `std_msgs/String` | Voice node replies and state |
 
 ---
@@ -111,7 +110,7 @@ map ──[SLAM Toolbox / AMCL]──> odom ──[optimus_drivetrain_node]─�
 | `/amr/start_navigation` | `std_srvs/Trigger` | Launches Nav2 planning and control stack |
 | `/amr/set_mode` | `optimus_bot/srv/SetMode` | Reliably switches READY/MAPPING/LOCALIZATION/NAVIGATION modes |
 | `/amr/map_operation` | `optimus_bot/srv/MapOperation` | Saves maps and serializes/deserializes SLAM pose graphs |
-| `/amr/navigate_to_pose` | `optimus_bot/srv/NavigateToPose` | Sends a dashboard coordinate goal to Nav2 |
+| `/amr/navigate_to_pose` | `optimus_bot/srv/NavigateToPose` | Sends a coordinate goal to Nav2 |
 | `/amr/set_initial_pose` | `optimus_bot/srv/SetInitialPose` | Publishes the AMCL initial pose |
 | `/amr/stop_navigation` | `std_srvs/Trigger` | Stops Nav2 navigation |
 | `/amr/emergency_stop` | `std_srvs/Trigger` | Clamps velocity to 0 and latches EMERGENCY_STOP |

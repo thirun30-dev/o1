@@ -26,7 +26,7 @@ The **robot integration package**. It owns all physical traits and application-l
 
 ## 3. `optimus_voice`
 Optional voice control: wake word "Optimus", intent parsing, spoken replies.
-Accepts text on `/optimus/voice/text_command` (dashboard, Ctrl + ,) or a local
+Accepts text on `/optimus/voice/text_command` (typed commands) or a local
 microphone, and drives Nav2 actions.
 
 ## 4. `optimus_sim`

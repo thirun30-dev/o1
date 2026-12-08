@@ -41,11 +41,10 @@ ros2 launch optimus_bot bringup.launch.py                 # add use_voice:=true 
 | Component | Purpose |
 |---|---|
 | `real_robot.launch.py` | Robot description, fixed TF, ZLAC ros2_control, wheel controllers, drivetrain odometry |
-| `lidar.launch.py` | RPLIDAR `/scan_raw` and filtered `/scan` (360°, capped at 720 rays) |
-| `rosbridge.launch.py` | WebSocket ROS bridge on port `9090` (+ `rosapi`) |
+| `lidar.launch.py` | RPLIDAR `/scan_raw` and filtered `/scan` (front 180°, 360 rays) |
 | `system_manager_node.py` | Safety FSM, health, process supervision, map operations |
 | `location_manager_node.py` | Robot pose, locations, AMCL initial pose, Nav2 goals |
-| `voice.launch.py` (`use_voice:=true`) | Voice command node for the dashboard voice panel |
+| `voice.launch.py` (`use_voice:=true`) | Voice command node (needs a microphone) |
 
 The backend owns the fixed frame contract:
 
@@ -67,23 +66,12 @@ Saved data lives outside the workspace so rebuilds never touch it:
 - maps: `~/optimus_data/maps/<name>.yaml|.pgm|.posegraph|.data`
 - locations: `~/optimus_data/locations/warehouse_locations.yaml`
 
-## 3. Start the dashboard
+## 3. Drive manually
 
 ```bash
-cd web_dashboard
-npm install          # first time
-npm run dev          # port 3000
+ros2 service call /amr/joystick/enable std_srvs/srv/SetBool "{data: true}"   # gamepad: hold LB
+ros2 launch optimus_bot teleop.launch.py                                     # or the keyboard
 ```
-
-Open `http://<dashboard-computer>:3000`. If the dashboard computer is different from the robot, pass the robot host and port in the URL:
-
-```text
-http://<dashboard-computer>:3000/?ros_host=<robot-ip>&ros_port=9090
-```
-
-Open **Diagnostics** and press **RUN SELF-TEST** before operating: it checks
-the connection, LiDAR, drive, odometry, TF and that all core nodes are running.
-The **SOP GUIDE** button in the header walks through the full procedure.
 
 ## 4. Mapping procedure
 
@@ -96,20 +84,20 @@ The **SOP GUIDE** button in the header walks through the full procedure.
    ros2 run tf2_ros tf2_echo odom base_link
    ```
 
-2. Press **Start mapping**. This calls `/amr/set_mode` with `MAPPING`; the manager launches `mapping.launch.py`, which launches `slam.launch.py` and `async_slam_toolbox_node`.
+2. Call `/amr/set_mode` with `MAPPING` (commands in section 6). The manager launches `mapping.launch.py`, which launches `slam.launch.py` and `async_slam_toolbox_node`.
 3. Drive the robot slowly. SLAM publishes `/map` and `map -> odom`.
-4. Enter a name and press **Save occupancy map**. This calls `/amr/map_operation` with `save_map` and creates `<name>.yaml` and `<name>.pgm`.
-5. Press **Serialize graph**. This calls SLAM Toolbox and creates `<name>.posegraph` and `<name>.data`.
-6. Press **Stop** to return to `READY`.
+4. Call `/amr/map_operation` with `save_map` to create `<name>.yaml` and `<name>.pgm`.
+5. Call it with `serialize_pose_graph` to create `<name>.posegraph` and `<name>.data`.
+6. Call `/amr/set_mode` with `READY`.
 
 ## 5. Localization and autonomous navigation
 
-1. Select the saved map and press **Start AMCL**. The manager stops SLAM, launches `localization.launch.py`, starts map server and AMCL, and prevents simultaneous `map -> odom` publishers.
-2. Set the initial pose from the map view or pose fields. The dashboard calls `/amr/set_initial_pose`, publishing `/initialpose` in the configured map frame.
-3. Wait for the health panel to report AMCL pose output.
-4. Nav2 starts automatically once AMCL publishes a pose (or press **Start Nav2**). The manager launches `navigation.launch.py`: controller, smoother, planner, behavior server, BT navigator, waypoint follower and velocity smoother.
-5. Click a free map location or enter coordinates, then press **Send pose goal**. The dashboard sends `{"action": "navigate_to_pose"}` on `/amr/command` (scripts can call the `/amr/navigate_to_pose` service); the location manager sends one `nav2_msgs/action/NavigateToPose` goal and reports progress on `/amr/navigation_status`. RViz "Nav2 Goal" clicks on `/goal_pose` go to Nav2's BT navigator directly.
-6. Use **Cancel goal** to call `/amr/cancel_navigation`.
+1. Call `/amr/set_mode` with `LOCALIZATION` and the map name. The manager stops SLAM, launches `localization.launch.py`, starts map server and AMCL, and prevents simultaneous `map -> odom` publishers.
+2. Set the initial pose with RViz **2D Pose Estimate** or call `/amr/set_initial_pose`, publishing `/initialpose` in the configured map frame.
+3. Wait for `/amr/system_health` to report AMCL pose output.
+4. Nav2 starts automatically once AMCL publishes a pose (or call `/amr/start_navigation`). The manager launches `navigation.launch.py`: controller, smoother, planner, behavior server, BT navigator, waypoint follower and velocity smoother.
+5. Send a goal with RViz "Nav2 Goal" or `/amr/navigate_to_pose`; progress is reported on `/amr/navigation_status`.
+6. Call `/amr/cancel_navigation` to cancel.
 
 ## 6. Direct ROS service requests
 
@@ -140,23 +128,13 @@ ros2 service call /amr/navigate_to_pose optimus_bot/srv/NavigateToPose \
 ros2 service call /amr/cancel_navigation std_srvs/srv/Trigger "{}"
 ```
 
-The dashboard uses the same typed services through rosbridge:
-
-```text
-optimus_bot/srv/SetMode
-optimus_bot/srv/MapOperation
-optimus_bot/srv/SetInitialPose
-optimus_bot/srv/NavigateToPose
-std_srvs/srv/Trigger
-```
-
 Status topics are `/amr/system_state`, `/amr/system_health`, `/amr/maps`, `/amr/map_operation_result`, `/amr/navigation_status`, `/amr/robot_pose`, and `/map`.
 
 ## 7. Safety and shutdown
 
 - **Hardware stop button:** cuts motor power. It is the primary emergency stop -
   keep it within reach whenever the robot moves.
-- **Dashboard / service E-STOP:** software only. The system manager latches
+- **Service E-STOP:** software only. The system manager latches
   `EMERGENCY_STOP`, cancels Nav2 goals and publishes zero `/cmd_vel` at 20 Hz
   until it is reset.
 - **Command timeout:** `optimus_drivetrain_node` commands zero wheel speed if

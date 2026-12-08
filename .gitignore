@@ -1,9 +1,6 @@
-# Dashboard (npm / Vite)
-node_modules/
-dist/
+# Secrets
 .env
 .env.*
-!.env.example
 
 # colcon build output (root and optimus_ws/)
 build/

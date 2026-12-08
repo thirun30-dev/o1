@@ -19,7 +19,7 @@ Publish the MPU9250 wired to the Raspberry Pi's I2C pins.
   /imu/data_raw       sensor_msgs/Imu            imu_link, 50 Hz
                       (no orientation: orientation_covariance[0] = -1)
   /imu/mag            sensor_msgs/MagneticField  imu_link (if the chip has one)
-  /amr/pi_imu/status  std_msgs/String (JSON)     2 Hz, for the dashboard health list
+  /amr/pi_imu/status  std_msgs/String (JSON)     2 Hz, for the health report
 
 Same topics as sensor_hub_node.py (Arduino Nano). Run only one of the two with
 an IMU attached. Keep the robot still for ~2 s after start: the gyro bias is

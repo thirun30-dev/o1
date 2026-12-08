@@ -22,8 +22,8 @@ position after every run, and writes the analysis report at the end.
 
   ros2 run optimus_bot umbmark_node.py --side 2.0 --runs 5
 
-Robot must be in READY mode (no Nav2 / AMCL driving it) and the dashboard
-joystick and the external gamepad must be idle. Ctrl+C or an E-STOP stops
+Robot must be in READY mode (no Nav2 / AMCL driving it) and the
+external gamepad must be idle. Ctrl+C or an E-STOP stops
 the robot at once. Each run is saved immediately, so a session can be
 continued later with --out <session folder>.
 """
@@ -364,7 +364,7 @@ def main():
                         writer.writerow(row)
                         f.flush()
                         if node.estop():
-                            input('  Clear the E-STOP on the dashboard, then press Enter ...')
+                            input('  Call /amr/reset_emergency_stop, then press Enter ...')
                         continue
                     row.update(status='ok', duration_s=f'{time.time() - t0:.1f}',
                                odom_end_x_m=f'{oex:.5f}', odom_end_y_m=f'{oey:.5f}',

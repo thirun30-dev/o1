@@ -9,9 +9,7 @@ Localization uses **Nav2 Map Server** and **AMCL** (Adaptive Monte Carlo Localiz
 ## 1. Localization Workflow
 
 ```text
-Select Map in Dashboard (e.g. warehouse_main)
-       ↓
-Click [ LOCALIZATION (AMCL) ]
+Call /amr/set_mode with LOCALIZATION and a map name
        ↓
 SLAM Toolbox Stopped (preventing TF conflict)
        ↓
@@ -52,8 +50,8 @@ amcl:
 ## 3. Initial Pose Setting
 
 AMCL does not assume a start pose (`set_initial_pose: false`), because a saved
-map's origin is map-specific. Set it from the dashboard (**2D Pose Estimate**
-on the map), with the service:
+map's origin is map-specific. Set it with RViz **2D Pose Estimate**
+or with the service:
 
 ```bash
 ros2 service call /amr/set_initial_pose optimus_bot/srv/SetInitialPose "{x: 0.0, y: 0.0, yaw: 0.0}"

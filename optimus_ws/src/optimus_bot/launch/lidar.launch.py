@@ -17,9 +17,8 @@ Launch the RPLIDAR A1 node and the scan filter.
 
 config/lidar.yaml is the single source of truth for the serial port, baud
 rate and frame_id (see description/sensors/lidar.xacro for the matching TF
-frame). The LiDAR sits on top of the body, so the full 360-degree scan is
-kept by default; front_scan_filter only caps the ray count (set
-lidar_fov_deg:=180 to crop to the front again).
+frame). front_scan_filter keeps the front 180 degrees by default and caps the
+ray count (set lidar_fov_deg:=360 to keep the full scan).
 """
 
 import os
@@ -89,7 +88,7 @@ def generate_launch_description():
             description='LiDAR mount yaw (deg); /scan is rotated by this so it is robot-forward'),
         DeclareLaunchArgument(
             'lidar_fov_deg',
-            default_value='360',
+            default_value='180',
             description='Degrees of the scan published on /scan, centred on +X'),
         OpaqueFunction(function=_lidar),
         Node(
@@ -98,8 +97,10 @@ def generate_launch_description():
             name='front_scan_filter',
             output='screen',
             parameters=[{
-                "field_of_view_deg": ParameterValue(LaunchConfiguration("lidar_fov_deg"), value_type=float),
-                "angle_offset_deg": ParameterValue(LaunchConfiguration("lidar_yaw_deg"), value_type=float),
+                'field_of_view_deg': ParameterValue(
+                    LaunchConfiguration('lidar_fov_deg'), value_type=float),
+                'angle_offset_deg': ParameterValue(
+                    LaunchConfiguration('lidar_yaw_deg'), value_type=float),
             }],
         ),
     ])

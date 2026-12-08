@@ -16,7 +16,7 @@ amcl:
     transform_tolerance: 0.5
     laser_model_type: likelihood_field
     # The saved map origin is map-specific; do not inject a hard-coded
-    # (0, 0) pose that may be outside the map. The dashboard/service sends
+    # (0, 0) pose that may be outside the map. An operator or service sends
     # the operator-selected initial pose.
     set_initial_pose: false
     initial_pose:

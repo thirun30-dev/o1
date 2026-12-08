@@ -112,7 +112,7 @@ If yours differs, set `port` in `config/sensor_hub.yaml` or pass `sensor_hub_por
 
 ## Run and check
 
-The hub starts with the normal bringup (`sensor_hub:=true` by default; `sensor_hub:=false` disables it). Without the Nano plugged in, the node retries every 2 s and the dashboard shows the hub as "not enabled".
+The hub starts with the normal bringup (`sensor_hub:=true` by default; `sensor_hub:=false` disables it). Without the Nano plugged in, the node retries every 2 s and `/amr/system_health` shows the hub as "not enabled".
 
 ```bash
 ros2 launch optimus_bot bringup.launch.py
@@ -124,35 +124,27 @@ ros2 topic echo /amr/estop_button --once
 
 **Keep the robot still for about 2 s after the hub connects.** The gyro bias is averaged from those samples, and the bridge restarts the average if it detects motion.
 
-On the dashboard:
-
-* **Robot & Sensors → Live sensor readings** shows the ToF ring, the IMU attitude indicator, and stream rates for the hub, IMU, ToF and E-stop button.
-* **The 3D model** draws the four ToF beams at their measured length. Click **ToF ring** or **IMU** for live values.
-* **Map & Nav**: the map draws the four ToF cones around the robot (**ToF** layer toggle), and the status bar shows the closest ToF reading and the hardware stop button.
-* **Robot & Sensors → health list** has the Sensor Hub, ToF Ring, IMU and E-stop Button entries from `amr_system_manager`.
-* **Battery** labels switch from "simulated" to "measured by sensor hub".
-
 ## What the robot does with the data
 
 | Data | Used by |
 |---|---|
 | `/tof/*` | Nav2 `tof_layer` in the local and global costmaps. A reading of `max_range` means no target and clears the cone. |
-| `/amr/estop_button` | `amr_system_manager` enters EMERGENCY_STOP when the button is pressed, so the robot does not resume a goal on its own when power returns. Clear it from the dashboard as usual. |
+| `/amr/estop_button` | `amr_system_manager` enters EMERGENCY_STOP when the button is pressed, so the robot does not resume a goal on its own when power returns. Clear it with `/amr/reset_emergency_stop`. |
 | `/amr/sensor_hub/battery` | Republished by `amr_system_manager` on `/amr/battery_state` (`location: sensor_hub`). It falls back to the simulated battery if the hub goes quiet for 5 s. |
-| `/imu/data_raw` | Dashboard. With `imu_fusion:=true`, also fused into odometry (below). |
-| `/imu/mag` | Dashboard only. |
+| `/imu/data_raw` | Fused into odometry (below) unless `imu_fusion:=false`. |
+| `/imu/mag` | Not used by the robot. |
 
-## IMU fusion (optional)
+## IMU fusion
 
 ```bash
-ros2 launch optimus_bot bringup.launch.py imu_fusion:=true   # default: false
+ros2 launch optimus_bot bringup.launch.py imu_fusion:=false   # default: true
 ```
 
 `robot_localization` (`config/ekf.yaml`) combines wheel speed with the gyro
 turn rate and publishes TF `odom -> base_link` in place of the drivetrain node.
 `/odom` stays wheel-only; the fused result is `/odometry/filtered`.
 
-Before turning it on for navigation:
+Before relying on it for navigation:
 
 1. Check the IMU orientation (checklist below). A wrong sign makes the heading
    turn the wrong way.
@@ -164,7 +156,7 @@ Before turning it on for navigation:
 
 | Item | Where | How |
 |---|---|---|
-| Battery voltage | `sensor_hub.yaml` → `battery_voltage_scale` | Measure the pack with a multimeter. Set the scale to `multimeter / dashboard`. The internal 1.1 V reference is only ±10 % accurate. |
+| Battery voltage | `sensor_hub.yaml` → `battery_voltage_scale` | Measure the pack with a multimeter. Set the scale to `multimeter / reported`. The internal 1.1 V reference is only ±10 % accurate. |
 | ToF positions and height | `sensor_hub.xacro` | Measure each sensor's position on the body and its beam height above the wheel axle. |
 | ToF trusted range | `sensor_hub.yaml` → `tof_max_range` | Lower it if the floor or the robot's own parts show up as obstacles. |
 | IMU orientation | `sensor_hub.xacro` → `imu_roll/pitch/yaw` | When the robot is level, `/imu/data_raw` should read about +9.8 m/s² on Z. When it turns left, angular velocity Z should be positive. |

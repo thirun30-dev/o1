@@ -10,4 +10,4 @@ The software architecture of the Optimus robot follows a bottom-up hardware abst
 4. **Hardware Interface (`ZlacSystemHardware`)**: the `ros2_control` plugin. It parses URDF parameters (`serial_port`, `baud_rate`, `slave_id`, `encoder_cpr`, `gear_ratio`, `max_velocity_rpm`, direction flags) and converts wheel rad/s ↔ motor RPM using the `Motor` utility class.
 5. **Controller Layer**: `forward_command_controller` forwards per-wheel velocity commands; `joint_state_broadcaster` publishes wheel state.
 6. **Drivetrain Layer (`optimus_drivetrain_node`)**: converts `geometry_msgs/Twist` to per-wheel commands with a 0.5 s timeout, and integrates wheel speeds into `/odom`.
-7. **Application Layer (Nav2 / SLAM / managers / dashboard)**: plans trajectories from `/scan`, `/odom` and the map, and supervises modes and safety.
+7. **Application Layer (Nav2 / SLAM / managers)**: plans trajectories from `/scan`, `/odom` and the map, and supervises modes and safety.

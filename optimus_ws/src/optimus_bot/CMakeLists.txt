@@ -96,10 +96,6 @@ install(
     scripts/system_manager_node.py
     scripts/location_manager_node.py
     scripts/front_scan_filter.py
-    scripts/camera_publisher_node.py
-    scripts/camera_obstacle_node.py
-    scripts/camera_stream_node.py
-    scripts/hospital_detector_node.py
     scripts/joystick_gate_node.py
     scripts/sensor_hub_node.py
     scripts/mpu9250.py
@@ -123,8 +119,6 @@ if(BUILD_TESTING)
 
   ament_add_pytest_test(test_urdf test/test_urdf.py)
   ament_add_pytest_test(test_launch test/test_launch.py)
-  ament_add_pytest_test(test_camera_obstacle test/test_camera_obstacle.py)
-  ament_add_pytest_test(test_camera_stream test/test_camera_stream.py)
   ament_add_pytest_test(test_sensor_hub test/test_sensor_hub.py)
   ament_add_pytest_test(test_pi_imu test/test_pi_imu.py)
   ament_add_pytest_test(test_umbmark test/test_umbmark.py)

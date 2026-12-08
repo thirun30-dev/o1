@@ -15,13 +15,10 @@
 
 
 """
-Crop (optionally) and downsample the raw RPLidar scan into /scan.
+Crop and downsample the raw RPLidar scan into /scan.
 
-Optimus carries the RPLidar A1M8 on top of the body at the front, above the
-storage container, so by default the full 360-degree scan is kept
-(field_of_view_deg: 360). If something on the top deck starts blocking the
-rear, lower field_of_view_deg (e.g. 270 or 180) to crop to a sector centred
-on the robot's +X axis.
+By default only the front 180 degrees, centred on the robot's +X axis, are
+published (field_of_view_deg). Set it to 360 to keep the full scan.
 """
 
 import math
@@ -63,14 +60,13 @@ class FrontScanFilter(Node):
         )
         # Some A1 firmware modes produce several thousand samples per scan.
         # That is useful for the driver, but unnecessarily large for Nav2 and
-        # especially for rosbridge/WebSocket clients.  Keep the ROS scan
+        # especially for remote viewers.  Keep the ROS scan
         # bounded while retaining enough angular resolution for SLAM/Nav2.
         self.max_output_rays = int(self.declare_parameter('max_output_rays', 720).value)
-        fov_deg = float(self.declare_parameter('field_of_view_deg', 360.0).value)
+        fov_deg = float(self.declare_parameter('field_of_view_deg', 180.0).value)
         # Mount yaw of the LiDAR on the robot.  The A1M8 scan-zero faces the
         # robot REAR as mounted, so the scan is rotated here (not in the URDF)
-        # and /scan comes out robot-forward: SLAM, Nav2 and the dashboard,
-        # which draws /scan assuming a zero-yaw mount, then all agree.
+        # and /scan comes out robot-forward for SLAM and Nav2.
         self.angle_offset = math.radians(float(
             self.declare_parameter('angle_offset_deg', 180.0).value))
         fov_deg = min(360.0, max(10.0, fov_deg))

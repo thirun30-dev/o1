@@ -42,7 +42,7 @@ def test_bringup_defaults_to_physical_robot():
     assert "'use_sim_time',\n        default_value='false'" in text
 
 
-def test_dashboard_backend_interfaces_exist():
+def test_service_interfaces_exist():
     root = Path(__file__).resolve().parents[1] / 'srv'
     for name in ('MapOperation.srv', 'SetMode.srv', 'NavigateToPose.srv', 'SetInitialPose.srv'):
         assert (root / name).is_file()
@@ -52,6 +52,13 @@ def test_real_lidar_uses_front_scan_filter():
     text = _launch_text('lidar.launch.py')
     assert "('scan', '/scan_raw')" in text
     assert "executable='front_scan_filter.py'" in text
+    assert "'lidar_fov_deg',\n            default_value='180'" in text
+
+
+def test_bringup_fuses_the_imu_by_default():
+    for name in ('bringup.launch.py', 'real_robot.launch.py'):
+        assert "'imu_fusion',\n        default_value='true'" in _launch_text(name)
+    assert 'pi_imu.launch.py' in _launch_text('bringup.launch.py')
 
 
 def test_no_articubot_package_dependency():

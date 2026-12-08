@@ -13,7 +13,7 @@ On Humble SLAM Toolbox starts mapping immediately. From Jazzy on it is a lifecyc
 ```text
 Start Robot Stack
        ↓
-Click [ MAPPING (SLAM) ] on Web Dashboard
+Call /amr/set_mode with MAPPING
        ↓
 Pre-Flight Validation Check:
    - /scan active?
@@ -23,21 +23,19 @@ Pre-Flight Validation Check:
        ↓
 SLAM Toolbox Process Launched
        ↓
-Drive Robot via Dashboard Teleoperation or WASD
+Drive with the gamepad or teleop.launch.py
        ↓
-Review Generated Map on Interactive Viewer
+Review the map in RViz
        ↓
-Enter Map Name in Dashboard (e.g., warehouse_main)
-       ↓
-Click [ SAVE MAP ]
+Call /amr/map_operation: save_map
        ↓
 Map saved to ~/optimus_data/maps/<name>.yaml and <name>.pgm
        ↓
-Click [ SERIALIZE GRAPH ]
+Call /amr/map_operation: serialize_pose_graph
        ↓
 SLAM pose graph saved as ~/optimus_data/maps/<name>.posegraph and <name>.data
        ↓
-Click [ STOP MAPPING ]
+Call /amr/set_mode with READY
 ```
 
 ---
@@ -51,23 +49,25 @@ Before SLAM starts, `amr_system_manager` automatically verifies all requirements
 3. TF `odom -> base_link` present
 4. TF `base_link -> lidar_link` present
 
-If any prerequisite fails, the state machine rejects the transition and displays an actionable diagnostic error on the web dashboard.
+If any prerequisite fails, the state machine rejects the transition and returns an actionable error message.
 
 ---
 
 ## 3. Saving Maps
 
-Maps are stored in `~/optimus_data/maps/` (the `maps_dir` argument of `bringup.launch.py`), outside the workspace so rebuilds never touch them. Maps shipped with the package (`optimus_bot/maps/`) are also listed in the dashboard.
+Maps are stored in `~/optimus_data/maps/` (the `maps_dir` argument of `bringup.launch.py`), outside the workspace so rebuilds never touch them. Maps shipped with the package (`optimus_bot/maps/`) are also listed on `/amr/maps`.
 
-From the Web Dashboard:
-- Enter a name in **Map Management** (e.g. `warehouse_zone_1`).
-- Click **[ SAVE MAP ]**.
-- Click **[ SERIALIZE GRAPH ]** to persist the SLAM Toolbox pose graph for later mapping continuation.
+```bash
+ros2 service call /amr/map_operation optimus_bot/srv/MapOperation \
+  "{operation: save_map, map_name: warehouse_main}"
+ros2 service call /amr/map_operation optimus_bot/srv/MapOperation \
+  "{operation: serialize_pose_graph, map_name: warehouse_main}"
+```
 
-To resume a serialized map, select the map and click **[ RESUME MAPPING ]**. This starts asynchronous SLAM and requests pose-graph deserialization.
-- The system executes `map_saver_cli` with proper timeouts, producing both `<name>.yaml` and `<name>.pgm`.
+To resume a serialized map, call `/amr/map_operation` with `resume_mapping` and
+the map name. This starts SLAM and loads the pose graph.
 
-From the Command Line (for debugging):
+For debugging, a map can also be saved without the system manager:
 
 ```bash
 ros2 run nav2_map_server map_saver_cli -f ~/optimus_data/maps/warehouse_main --ros-args -p save_map_timeout:=10.0

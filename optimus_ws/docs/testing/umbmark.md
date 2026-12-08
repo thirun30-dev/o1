@@ -73,9 +73,9 @@ These points are **0.60 m apart**, the default for `--point-spacing`. Mark both 
 
 ## 3. Pre-flight checklist
 
-* [ ] Battery charged. Note the voltage from the dashboard (with the sensor hub connected) in your notes.
-* [ ] Robot bringup running. In the dashboard **Map & Nav** screen, the mode is **READY**. Do not start AMCL or Nav2: they would fight the test.
-* [ ] Dashboard joystick released; external gamepad joystick **OFF**.
+* [ ] Battery charged. Note the voltage from `/amr/battery_state` (with the sensor hub connected) in your notes.
+* [ ] Robot bringup running. `/amr/system_state` shows **READY**. Do not start AMCL or Nav2: they would fight the test.
+* [ ] External gamepad **disabled** (`/amr/joystick/enable` false).
 * [ ] Hardware stop button within reach of the operator.
 * [ ] The test path is clear. The tool pauses if the LiDAR sees something closer than 0.45 m ahead, but it is not a safety system.
 * [ ] **Dry run first:** `--side 1.0 --runs 1` to watch the robot's behaviour before the real session.
@@ -101,7 +101,7 @@ It does 5 CW runs, then 5 CCW runs, then prints the report.
 | `s` | skip the rest of this direction |
 | `q` | quit; the results so far are saved |
 | Ctrl+C | stop the robot immediately and end the session |
-| E-STOP (dashboard or button) | the run aborts and is not counted; clear the E-STOP, then repeat the run |
+| E-STOP (service or button) | the run aborts and is not counted; clear the E-STOP, then repeat the run |
 
 Defaults: 0.20 m/s, 0.40 rad/s, with gentle acceleration (slow driving keeps wheel slip out of the result). Change them with `--speed`, `--turn-speed`. Use the same settings for every run in a session.
 

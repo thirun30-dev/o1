@@ -98,7 +98,7 @@ def generate_launch_description():
 
     imu_fusion_arg = DeclareLaunchArgument(
         'imu_fusion',
-        default_value='false',
+        default_value='true',
         description='Fuse the MPU9250 gyro with wheel odometry (config/ekf.yaml)'
     )
 

@@ -27,7 +27,7 @@ Reads the hub's checksummed ASCII lines from USB serial and publishes:
   /amr/estop_button          std_msgs/Bool              transient-local, on change + 1 Hz
   /amr/sensor_hub/battery    sensor_msgs/BatteryState   1 Hz (system manager
                              republishes it on /amr/battery_state)
-  /amr/sensor_hub/status     std_msgs/String (JSON)     2 Hz, for health + dashboard
+  /amr/sensor_hub/status     std_msgs/String (JSON)     2 Hz, for health
 
 The serial port is re-opened automatically if the Nano is unplugged.
 Keep the robot still for the first ~2 s after the hub connects: the gyro
