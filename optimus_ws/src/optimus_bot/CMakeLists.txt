@@ -102,6 +102,8 @@ install(
     scripts/hospital_detector_node.py
     scripts/joystick_gate_node.py
     scripts/sensor_hub_node.py
+    scripts/mpu9250.py
+    scripts/pi_imu_node.py
     scripts/umbmark_node.py
     scripts/umbmark_analysis.py
   DESTINATION
@@ -124,6 +126,7 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_camera_obstacle test/test_camera_obstacle.py)
   ament_add_pytest_test(test_camera_stream test/test_camera_stream.py)
   ament_add_pytest_test(test_sensor_hub test/test_sensor_hub.py)
+  ament_add_pytest_test(test_pi_imu test/test_pi_imu.py)
   ament_add_pytest_test(test_umbmark test/test_umbmark.py)
 
 endif()

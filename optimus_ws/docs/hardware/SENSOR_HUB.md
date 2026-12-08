@@ -1,5 +1,7 @@
 # Sensor hub: Arduino Nano + 4 × VL53L0X + MPU9250
 
+> IMU wired straight to a Raspberry Pi instead of the Nano? See [PI_IMU.md](PI_IMU.md).
+
 The sensor hub is an Arduino Nano that reads the low-level sensors and streams them to the robot computer over USB serial:
 
 | Sensor | Purpose | ROS 2 topic |

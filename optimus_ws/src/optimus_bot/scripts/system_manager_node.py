@@ -427,6 +427,9 @@ class AMRSystemManager(Node):
         # Arduino Nano sensor hub (sensor_hub_node.py). Never seen = not fitted.
         self.hub_status = None
         self.last_hub_status_time = 0.0
+        # MPU9250 on the Pi's I2C pins (pi_imu_node.py). Never seen = not fitted.
+        self.pi_imu_status = None
+        self.last_pi_imu_time = 0.0
         self.hub_battery = None
         self.last_hub_battery_time = 0.0
         self.estop_button_pressed = None
@@ -450,6 +453,8 @@ class AMRSystemManager(Node):
         latched.durability = DurabilityPolicy.TRANSIENT_LOCAL
         self.sub_hub_status = self.create_subscription(
             String, '/amr/sensor_hub/status', self._hub_status_cb, latched)
+        self.sub_pi_imu = self.create_subscription(
+            String, '/amr/pi_imu/status', self._pi_imu_cb, 10)
         self.sub_hub_battery = self.create_subscription(
             BatteryState, '/amr/sensor_hub/battery', self._hub_battery_cb, 10)
         self.sub_estop_button = self.create_subscription(
@@ -526,6 +531,13 @@ class AMRSystemManager(Node):
 
     def _joint_cb(self, msg: JointState):
         self.last_joint_states_time = time.time()
+
+    def _pi_imu_cb(self, msg: String):
+        try:
+            self.pi_imu_status = json.loads(msg.data)
+            self.last_pi_imu_time = time.time()
+        except json.JSONDecodeError:
+            pass
 
     def _hub_status_cb(self, msg: String):
         try:
@@ -847,6 +859,22 @@ class AMRSystemManager(Node):
                 'running': True,
                 'message': 'PRESSED - motor power cut' if pressed else 'Released',
             }
+
+        # An IMU on the Pi's I2C pins takes the place of the hub's IMU entry.
+        if self.last_pi_imu_time:
+            pi_dt = age(self.last_pi_imu_time)
+            pi = self.pi_imu_status
+            alive = pi_dt < 3.0 and bool(pi.get('ok'))
+            if alive:
+                message = f"{pi.get('model')} • {pi.get('rate_hz')} Hz • Pi I2C"
+                if not pi.get('gyro_bias_ready'):
+                    message += ' • calibrating gyro (keep still)'
+            elif pi_dt < 3.0:
+                message = f"Pi I2C: {pi.get('error') or 'low data rate'}"[:120]
+            else:
+                message = f'Pi IMU node silent ({pi_dt:.1f}s ago)'
+            components['imu'] = {'status': ok if alive else warn,
+                                 'running': alive, 'message': message}
 
         # Odometry
         odom_dt = age(self.last_odom_time)

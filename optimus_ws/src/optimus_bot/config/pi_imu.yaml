@@ -1,0 +1,12 @@
+# MPU9250 wired to the Raspberry Pi's I2C pins (launch/pi_imu.launch.py).
+# Wiring and bring-up: optimus_ws/docs/hardware/PI_IMU.md
+optimus_pi_imu:
+  ros__parameters:
+    i2c_bus: 1                    # /dev/i2c-1 = header pins 3 (SDA) and 5 (SCL)
+    i2c_address: 104              # 0x68 (AD0 low); 105 = 0x69 if AD0 is high
+    imu_frame: imu_link
+    rate_hz: 50.0
+    gyro_bias_samples: 100        # keep the robot still for ~2 s at start
+    gyro_bias_max_rate: 0.2       # rad/s; above this the robot is moving
+    gyro_variance: 0.0004         # (rad/s)^2
+    accel_variance: 0.0025        # (m/s^2)^2
